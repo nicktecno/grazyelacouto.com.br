@@ -83,7 +83,7 @@ const MOLDES_DATA = [
       "Acesso imediato no e-mail logo após a confirmação",
     ],
     buyUrl:
-      "https://pay.hotmart.com/U107233693H?bid=1787171331094",
+      "https://hotmart.com/pt-br/marketplace/produtos/blusa-simples/V108121681W",
   },
 ];
 

@@ -73,7 +73,7 @@ export async function getStaticProps() {
           name: "Molde Digital Blusa Simples",
           description:
             "Molde digital de blusa regata com pence de busto em PDF pronto para imprimir.",
-          url: "https://pay.hotmart.com/U107233693H?bid=1787171331094",
+          url: "https://hotmart.com/pt-br/marketplace/produtos/blusa-simples/V108121681W",
         },
       ],
     },
