@@ -1,5 +1,6 @@
 import { getStripe } from "../../../lib/stripe";
 import { getMoldes } from "../../../lib/moldesStorage";
+import { sendMoldeEmail } from "../../../lib/email";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -45,15 +46,29 @@ export default async function handler(req, res) {
       session.metadata?.pdfFile ||
       "/downloads/lista-de-materiais-basicos-grazyela-couto.pdf";
 
+    const productTitle =
+      variation && molde
+        ? `${molde.title} (${variation.name})`
+        : molde?.title || session.metadata?.moldeTitle || "Molde Digital";
+
+    // Disparar e-mail com o molde via Resend se o pagamento estiver aprovado
+    if (isPaid && session.customer_details?.email) {
+      sendMoldeEmail({
+        to: session.customer_details.email,
+        customerName: session.customer_details?.name || "Costureira",
+        productTitle,
+        downloadUrl: rawPdf,
+      }).catch((emailErr) => {
+        console.error("Erro ao enviar e-mail via Resend:", emailErr);
+      });
+    }
+
     return res.status(200).json({
       paid: isPaid,
       status: session.payment_status,
       customerName: session.customer_details?.name || "Costureira",
       customerEmail: session.customer_details?.email || "",
-      productTitle:
-        variation && molde
-          ? `${molde.title} (${variation.name})`
-          : molde?.title || session.metadata?.moldeTitle || "Molde Digital",
+      productTitle,
       downloadUrl: rawPdf,
       amountTotal: session.amount_total ? session.amount_total / 100 : 0,
     });

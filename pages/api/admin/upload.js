@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { isAdminAuthenticated } from "../../../lib/adminAuth";
 import { slugify } from "../../../lib/moldesStorage";
+import { uploadToR2 } from "../../../lib/r2";
 
 export const config = {
   api: {
@@ -55,6 +56,28 @@ export default async function handler(req, res) {
       : "molde";
 
     const finalFilename = `${cleanBaseName}-${Date.now()}.${ext}`;
+
+    // 1. Tentar upload direto no Cloudflare R2 se configurado
+    try {
+      const r2Result = await uploadToR2({
+        buffer,
+        filename: finalFilename,
+        contentType: mimeType,
+      });
+
+      if (r2Result && r2Result.url) {
+        return res.status(200).json({
+          success: true,
+          url: r2Result.url,
+          filename: finalFilename,
+          storage: "cloudflare_r2",
+        });
+      }
+    } catch (r2Err) {
+      console.warn("Aviso ao enviar para Cloudflare R2, tentando fallback local:", r2Err.message);
+    }
+
+    // 2. Fallback: salvar no disco local
     const uploadsDir = path.join(process.cwd(), "public", "uploads");
 
     try {
