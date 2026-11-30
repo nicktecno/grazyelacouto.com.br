@@ -38,18 +38,15 @@ export default async function handler(req, res) {
         description,
         features,
         buyUrl,
+        checkoutType,
+        price,
+        pdfFile,
         hasVariations,
         variations,
       } = body;
 
       if (!title || !title.trim()) {
         return res.status(400).json({ error: "O título do molde é obrigatório" });
-      }
-
-      if (!buyUrl || !buyUrl.trim()) {
-        return res
-          .status(400)
-          .json({ error: "O link de compra/checkout é obrigatório" });
       }
 
       const moldes = await getMoldes();
@@ -64,17 +61,28 @@ export default async function handler(req, res) {
             .filter(Boolean)
         : [];
 
+      const cleanCheckoutType =
+        checkoutType === "stripe" ? "stripe" : "hotmart";
+
+      const cleanPrice = price ? String(price).trim() : "";
+      const cleanPdfFile = pdfFile ? String(pdfFile).trim() : "";
+
       const cleanVariations = Array.isArray(variations)
         ? variations
             .map((v, idx) => ({
               id: v.id || `var-${Date.now()}-${idx}`,
               name: String(v.name || "").trim(),
               sizes: String(v.sizes || v.name || "").trim(),
-              buyUrl: String(v.buyUrl || buyUrl).trim(),
-              price: v.price ? String(v.price).trim() : "",
+              buyUrl: String(v.buyUrl || buyUrl || "").trim(),
+              price: v.price ? String(v.price).trim() : cleanPrice,
               badge: v.badge ? String(v.badge).trim() : "",
+              pdfFile: v.pdfFile ? String(v.pdfFile).trim() : cleanPdfFile,
+              checkoutType:
+                v.checkoutType === "stripe"
+                  ? "stripe"
+                  : cleanCheckoutType,
             }))
-            .filter((v) => v.name && v.buyUrl)
+            .filter((v) => v.name)
         : [];
 
       const cleanCategory = (category || "Outros").trim();
@@ -103,7 +111,10 @@ export default async function handler(req, res) {
                 "Arquivo PDF com gabarito e margens inclusas",
                 "Acesso imediato no e-mail logo após confirmação",
               ],
-        buyUrl: buyUrl.trim(),
+        buyUrl: (buyUrl || "").trim(),
+        checkoutType: cleanCheckoutType,
+        price: cleanPrice,
+        pdfFile: cleanPdfFile,
         hasVariations: Boolean(hasVariations && cleanVariations.length > 0),
         variations: cleanVariations,
         updatedAt: new Date().toISOString(),

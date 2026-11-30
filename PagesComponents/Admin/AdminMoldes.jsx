@@ -31,6 +31,9 @@ const INITIAL_FORM = {
   category: "Blusas",
   customCategory: "",
   sizes: "Tamanhos 38 ao 54",
+  checkoutType: "stripe", // 'stripe' | 'hotmart'
+  price: "37.00",
+  pdfFile: "",
   buyUrl: "",
   image: "/images/bio/molde_blusa_simples.webp",
   alt: "",
@@ -63,6 +66,8 @@ export default function AdminMoldes() {
   const [imageTab, setImageTab] = useState("upload"); // 'upload' | 'url' | 'preset'
   const [uploadingImage, setUploadingImage] = useState(false);
   const fileInputRef = useRef(null);
+  const pdfInputRef = useRef(null);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
 
   const [toast, setToast] = useState(null);
 
@@ -165,6 +170,9 @@ export default function AdminMoldes() {
       category: isCustomCat ? "Outros" : molde.category || "Outros",
       customCategory: isCustomCat ? molde.category : "",
       sizes: molde.sizes || "Tamanhos 38 ao 54",
+      checkoutType: molde.checkoutType || "stripe",
+      price: molde.price || "37.00",
+      pdfFile: molde.pdfFile || "",
       buyUrl: molde.buyUrl || "",
       image: molde.image || "/images/bio/molde_blusa_simples.webp",
       alt: molde.alt || "",
@@ -199,6 +207,9 @@ export default function AdminMoldes() {
         ? molde.category
         : "",
       sizes: molde.sizes || "",
+      checkoutType: molde.checkoutType || "stripe",
+      price: molde.price || "37.00",
+      pdfFile: molde.pdfFile || "",
       buyUrl: molde.buyUrl || "",
       image: molde.image || "",
       alt: molde.alt ? `${molde.alt} (Cópia)` : "",
@@ -308,6 +319,47 @@ export default function AdminMoldes() {
     reader.readAsDataURL(file);
   };
 
+  // Upload do Arquivo PDF do Molde
+  const handlePdfUpload = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    setUploadingPdf(true);
+    const reader = new FileReader();
+
+    reader.onload = async () => {
+      try {
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            data: reader.result,
+            filename: file.name,
+          }),
+        });
+
+        const data = await res.json();
+        if (res.ok && data.url) {
+          setFormData((prev) => ({ ...prev, pdfFile: data.url }));
+          showToast("Arquivo PDF do molde enviado com sucesso!");
+        } else {
+          showToast(data.error || "Erro no upload do PDF", "error");
+        }
+      } catch (err) {
+        showToast("Falha ao enviar arquivo PDF", "error");
+      } finally {
+        setUploadingPdf(false);
+      }
+    };
+
+    reader.onerror = () => {
+      showToast("Não foi possível ler o arquivo PDF", "error");
+      setUploadingPdf(false);
+    };
+
+    reader.readAsDataURL(file);
+  };
+
   // Gerenciamento de Variações
   const handleAddVariation = () => {
     setFormData((prev) => ({
@@ -373,12 +425,17 @@ export default function AdminMoldes() {
       return;
     }
 
-    if (!formData.buyUrl.trim()) {
-      showToast("O link de compra/checkout é obrigatório", "error");
+    if (formData.checkoutType === "hotmart" && !formData.buyUrl.trim()) {
+      showToast("O link de compra da Hotmart é obrigatório para este método", "error");
       return;
     }
 
-    // Se tem variações ativadas, validar que há pelo menos uma e que tem nome e link
+    if (formData.checkoutType === "stripe" && !formData.price.trim()) {
+      showToast("Informe o preço em Reais (R$) para o checkout da Stripe", "error");
+      return;
+    }
+
+    // Se tem variações ativadas, validar que há pelo menos uma e que tem nome
     if (formData.hasVariations) {
       if (formData.variations.length === 0) {
         showToast(
@@ -388,9 +445,9 @@ export default function AdminMoldes() {
         return;
       }
       for (const v of formData.variations) {
-        if (!v.name.trim() || !v.buyUrl.trim()) {
+        if (!v.name.trim()) {
           showToast(
-            "Preencha o nome e o link de compra de todas as variações cadastradas.",
+            "Preencha o nome de todas as variações cadastradas.",
             "error"
           );
           return;
@@ -661,6 +718,21 @@ export default function AdminMoldes() {
                       <div className="tags">
                         <span className="badgeCat">{molde.category}</span>
                         <span className="badgeSize">{molde.sizes}</span>
+                        {molde.checkoutType === "stripe" ? (
+                          <span
+                            className="badgeSize"
+                            style={{ background: "#ecfdf5", color: "#065f46" }}
+                          >
+                            💳 Stripe (R$ {molde.price || "37,00"})
+                          </span>
+                        ) : (
+                          <span
+                            className="badgeSize"
+                            style={{ background: "#fef3c7", color: "#92400e" }}
+                          >
+                            🛒 Hotmart
+                          </span>
+                        )}
                       </div>
                       <h3 title={molde.title}>{molde.title}</h3>
                       <a
@@ -856,27 +928,108 @@ export default function AdminMoldes() {
                   </S.FormGroup>
                 )}
 
-                {/* 2. LINK PRINCIPAL DE COMPRA */}
-                <S.FormGroup>
-                  <label htmlFor="molde-link">
-                    Link de Compra Principal (Hotmart / Checkout){" "}
-                    <span className="req">*</span>
-                  </label>
-                  <input
-                    id="molde-link"
-                    type="url"
-                    placeholder="https://hotmart.com/... ou https://pay.hotmart.com/..."
-                    value={formData.buyUrl}
-                    onChange={(e) =>
-                      setFormData({ ...formData, buyUrl: e.target.value })
-                    }
-                    required
-                  />
-                  <span className="hint">
-                    Se este produto possuir variações abaixo, este link funcionará
-                    como link padrão ou geral.
-                  </span>
-                </S.FormGroup>
+                {/* 2. MÉTODO DE VENDA E PAGAMENTO */}
+                <S.FormRow>
+                  <S.FormGroup>
+                    <label htmlFor="molde-checkout-type">
+                      Método de Venda / Checkout <span className="req">*</span>
+                    </label>
+                    <select
+                      id="molde-checkout-type"
+                      value={formData.checkoutType || "stripe"}
+                      onChange={(e) =>
+                        setFormData({ ...formData, checkoutType: e.target.value })
+                      }
+                    >
+                      <option value="stripe">
+                        💳 Stripe (Venda Direta no Site — Pix, Cartão, Repasse Nubank)
+                      </option>
+                      <option value="hotmart">
+                        🛒 Hotmart (Link Externo de Checkout)
+                      </option>
+                    </select>
+                  </S.FormGroup>
+
+                  {formData.checkoutType === "stripe" ? (
+                    <S.FormGroup>
+                      <label htmlFor="molde-price">
+                        Preço de Venda (R$) <span className="req">*</span>
+                      </label>
+                      <input
+                        id="molde-price"
+                        type="number"
+                        step="0.01"
+                        min="1"
+                        placeholder="Ex: 37.00"
+                        value={formData.price}
+                        onChange={(e) =>
+                          setFormData({ ...formData, price: e.target.value })
+                        }
+                        required
+                      />
+                    </S.FormGroup>
+                  ) : (
+                    <S.FormGroup>
+                      <label htmlFor="molde-link">
+                        Link de Compra da Hotmart <span className="req">*</span>
+                      </label>
+                      <input
+                        id="molde-link"
+                        type="url"
+                        placeholder="https://hotmart.com/... ou https://pay.hotmart.com/..."
+                        value={formData.buyUrl}
+                        onChange={(e) =>
+                          setFormData({ ...formData, buyUrl: e.target.value })
+                        }
+                        required
+                      />
+                    </S.FormGroup>
+                  )}
+                </S.FormRow>
+
+                {formData.checkoutType === "stripe" && (
+                  <S.FormGroup>
+                    <label>
+                      Arquivo PDF do Molde (Para Download após o Pagamento)
+                    </label>
+                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                      <input
+                        type="text"
+                        placeholder="URL ou caminho do arquivo PDF (ex: /uploads/... ou /downloads/...)"
+                        value={formData.pdfFile}
+                        onChange={(e) =>
+                          setFormData({ ...formData, pdfFile: e.target.value })
+                        }
+                      />
+                      <button
+                        type="button"
+                        onClick={() => pdfInputRef.current?.click()}
+                        style={{
+                          padding: "0.75rem 1rem",
+                          background: "#ffffff",
+                          border: "1px solid #c4a46a",
+                          color: "#7a5d2e",
+                          borderRadius: "6px",
+                          fontWeight: "700",
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {uploadingPdf ? "Enviando..." : "📁 Subir PDF"}
+                      </button>
+                      <input
+                        ref={pdfInputRef}
+                        type="file"
+                        accept=".pdf,application/pdf"
+                        style={{ display: "none" }}
+                        onChange={handlePdfUpload}
+                      />
+                    </div>
+                    <span className="hint">
+                      O cliente receberá acesso a esse PDF imediatamente após o pagamento ser confirmado pela Stripe.
+                    </span>
+                  </S.FormGroup>
+                )}
 
                 {/* 3. IMAGEM DO PRODUTO */}
                 <S.FormGroup>

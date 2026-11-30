@@ -117,11 +117,40 @@ function MoldeCardItem({ molde }) {
     molde.variations.length > 0;
 
   const [selectedVarIndex, setSelectedVarIndex] = useState(0);
+  const [loadingCheckout, setLoadingCheckout] = useState(false);
 
   const currentVar = hasVars ? molde.variations[selectedVarIndex] : null;
   const currentBuyUrl = currentVar?.buyUrl || molde.buyUrl;
   const currentSizes = currentVar?.sizes || currentVar?.name || molde.sizes;
-  const currentPrice = currentVar?.price;
+  const currentPrice = currentVar?.price || molde.price;
+
+  const isStripe = (currentVar?.checkoutType || molde.checkoutType) === "stripe";
+
+  const handleStripeCheckout = async (e) => {
+    e.preventDefault();
+    setLoadingCheckout(true);
+    try {
+      const res = await fetch("/api/checkout/stripe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          moldeId: molde.id,
+          variationId: currentVar?.id || "",
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.url) {
+        window.location.href = data.url;
+      } else {
+        alert(data.error || "Não foi possível iniciar o checkout.");
+        setLoadingCheckout(false);
+      }
+    } catch (err) {
+      alert("Erro ao conectar com a plataforma de pagamento.");
+      setLoadingCheckout(false);
+    }
+  };
 
   const isRemoteImage =
     typeof molde.image === "string" &&
@@ -156,7 +185,9 @@ function MoldeCardItem({ molde }) {
             <div className="varHeader">
               <span className="varLabel">Variações disponíveis:</span>
               {currentPrice && (
-                <span className="varPriceTag">{currentPrice}</span>
+                <span className="varPriceTag">
+                  {currentPrice.startsWith?.("R$") ? currentPrice : `R$ ${currentPrice}`}
+                </span>
               )}
             </div>
             <div className="varOptions">
@@ -183,18 +214,40 @@ function MoldeCardItem({ molde }) {
         </ul>
 
         <div className="actionArea">
-          <a
-            href={currentBuyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btnBuy"
-          >
-            {currentPrice
-              ? `Comprar Molde (${currentPrice}) →`
-              : "Comprar Molde na Hotmart →"}
-          </a>
+          {isStripe ? (
+            <button
+              type="button"
+              className="btnBuy"
+              onClick={handleStripeCheckout}
+              disabled={loadingCheckout}
+              style={{
+                border: "none",
+                cursor: loadingCheckout ? "wait" : "pointer",
+              }}
+            >
+              {loadingCheckout
+                ? "Abrindo pagamento seguro... 🔒"
+                : currentPrice
+                ? `Comprar Molde (${currentPrice.startsWith?.("R$") ? currentPrice : `R$ ${currentPrice}`}) →`
+                : `Comprar Molde (R$ ${molde.price || "37,00"}) →`}
+            </button>
+          ) : (
+            <a
+              href={currentBuyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btnBuy"
+            >
+              {currentPrice
+                ? `Comprar Molde (${currentPrice}) →`
+                : "Comprar Molde na Hotmart →"}
+            </a>
+          )}
+
           <span className="formatNote">
-            Download em PDF · Acesso Vitalício na Hotmart
+            {isStripe
+              ? "Pix e Cartão de Crédito · Download Imediato em PDF"
+              : "Download em PDF · Acesso Vitalício na Hotmart"}
           </span>
           <a
             href="#tabela-de-medidas"

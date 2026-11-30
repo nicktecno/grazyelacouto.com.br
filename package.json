@@ -23,6 +23,7 @@
     "react-slick": "^0.29.0",
     "react-toastify": "^9.1.1",
     "slick-carousel": "^1.8.1",
+    "stripe": "^23.2.0",
     "styled-components": "^5.3.6",
     "styled-icons": "^10.47.0",
     "styled-media-query": "^2.1.2"

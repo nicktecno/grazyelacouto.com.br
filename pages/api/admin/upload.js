@@ -44,7 +44,8 @@ export default async function handler(req, res) {
 
     // Determinar extensão
     let ext = "png";
-    if (mimeType.includes("jpeg") || mimeType.includes("jpg")) ext = "jpg";
+    if (mimeType.includes("pdf") || (filename && filename.toLowerCase().endsWith(".pdf"))) ext = "pdf";
+    else if (mimeType.includes("jpeg") || mimeType.includes("jpg")) ext = "jpg";
     else if (mimeType.includes("webp")) ext = "webp";
     else if (mimeType.includes("svg")) ext = "svg";
     else if (mimeType.includes("avif")) ext = "avif";
