@@ -231,6 +231,89 @@ export const CardMedia = styled.div`
   }
 `;
 
+export const VariationSelector = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+  padding: 0.75rem;
+  background: #faf7f2;
+  border-radius: 6px;
+  border: 1px solid #eee5da;
+
+  .varHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .varLabel {
+    font-family: var(--atelier-ui);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--atelier-graphite);
+  }
+
+  .varPriceTag {
+    font-family: var(--atelier-ui);
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--atelier-accent);
+  }
+
+  .varOptions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.42rem 0.75rem;
+    background: #ffffff;
+    border: 1px solid #dcd3c8;
+    border-radius: 4px;
+    font-family: var(--atelier-ui);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--atelier-ink);
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      border-color: var(--atelier-gold);
+      background: #fdfaf6;
+      color: var(--atelier-ink);
+    }
+
+    &.active {
+      border-color: var(--atelier-accent);
+      background: var(--atelier-accent);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(143, 26, 32, 0.25);
+
+      .varBadge {
+        background: #ffffff;
+        color: var(--atelier-accent);
+      }
+    }
+
+    .varBadge {
+      font-size: 0.68rem;
+      padding: 0.1rem 0.35rem;
+      border-radius: 2px;
+      background: #fcf1f2;
+      color: var(--atelier-accent);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+  }
+`;
+
 export const CardBody = styled.div`
   display: flex;
   flex-direction: column;

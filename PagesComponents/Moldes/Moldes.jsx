@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import * as S from "./style";
@@ -110,14 +110,176 @@ const FAQ_ITEMS = [
   },
 ];
 
-export default function MoldesPage() {
+function MoldeCardItem({ molde }) {
+  const hasVars =
+    Boolean(molde.hasVariations) &&
+    Array.isArray(molde.variations) &&
+    molde.variations.length > 0;
+
+  const [selectedVarIndex, setSelectedVarIndex] = useState(0);
+
+  const currentVar = hasVars ? molde.variations[selectedVarIndex] : null;
+  const currentBuyUrl = currentVar?.buyUrl || molde.buyUrl;
+  const currentSizes = currentVar?.sizes || currentVar?.name || molde.sizes;
+  const currentPrice = currentVar?.price;
+
+  const isRemoteImage =
+    typeof molde.image === "string" &&
+    (molde.image.startsWith("http://") ||
+      molde.image.startsWith("https://") ||
+      molde.image.startsWith("data:"));
+
+  return (
+    <S.ProductCard key={molde.id}>
+      <S.CardMedia>
+        <Image
+          src={molde.image}
+          alt={molde.alt || molde.title}
+          width={500}
+          height={500}
+          unoptimized={isRemoteImage}
+          priority
+        />
+      </S.CardMedia>
+
+      <S.CardBody>
+        <div className="metaRow">
+          <span className="category">{molde.category}</span>
+          <span className="sizes">{currentSizes}</span>
+        </div>
+
+        <h2>{molde.title}</h2>
+        <p className="desc">{molde.description}</p>
+
+        {hasVars && (
+          <S.VariationSelector>
+            <div className="varHeader">
+              <span className="varLabel">Variações disponíveis:</span>
+              {currentPrice && (
+                <span className="varPriceTag">{currentPrice}</span>
+              )}
+            </div>
+            <div className="varOptions">
+              {molde.variations.map((v, idx) => (
+                <button
+                  key={v.id || idx}
+                  type="button"
+                  className={selectedVarIndex === idx ? "active" : ""}
+                  onClick={() => setSelectedVarIndex(idx)}
+                  title={v.sizes || v.name}
+                >
+                  <span className="varName">{v.name}</span>
+                  {v.badge && <span className="varBadge">{v.badge}</span>}
+                </button>
+              ))}
+            </div>
+          </S.VariationSelector>
+        )}
+
+        <ul className="featuresList">
+          {(molde.features || []).map((feature, i) => (
+            <li key={i}>{feature}</li>
+          ))}
+        </ul>
+
+        <div className="actionArea">
+          <a
+            href={currentBuyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btnBuy"
+          >
+            {currentPrice
+              ? `Comprar Molde (${currentPrice}) →`
+              : "Comprar Molde na Hotmart →"}
+          </a>
+          <span className="formatNote">
+            Download em PDF · Acesso Vitalício na Hotmart
+          </span>
+          <a
+            href="#tabela-de-medidas"
+            style={{
+              textAlign: "center",
+              fontSize: "0.82rem",
+              color: "#6b5d50",
+              textDecoration: "underline",
+              fontFamily: "var(--atelier-ui)",
+              fontWeight: "600",
+              marginTop: "0.35rem",
+              cursor: "pointer",
+            }}
+          >
+            Consultar tabela de medidas (cm) 📏
+          </a>
+        </div>
+      </S.CardBody>
+    </S.ProductCard>
+  );
+}
+
+export default function MoldesPage({ initialMoldes }) {
+  const [moldes, setMoldes] = useState(
+    initialMoldes && initialMoldes.length > 0 ? initialMoldes : MOLDES_DATA
+  );
   const [selectedCategory, setSelectedCategory] = useState("todos");
   const [openFaq, setOpenFaq] = useState(null);
 
+  useEffect(() => {
+    let isMounted = true;
+    fetch("/api/moldes")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (
+          isMounted &&
+          data &&
+          Array.isArray(data.moldes) &&
+          data.moldes.length > 0
+        ) {
+          setMoldes(data.moldes);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Extrair categorias dinamicamente
+  const categories = useMemo(() => {
+    const list = [{ key: "todos", label: "Todos os Moldes" }];
+    const seen = new Set(["todos"]);
+
+    // Pré-definidas para garantir ordem padrão
+    const defaultOrder = [
+      { key: "blazers", label: "Blazers" },
+      { key: "camisas", label: "Camisas" },
+      { key: "saias", label: "Saias" },
+      { key: "blusas", label: "Blusas" },
+      { key: "vestidos", label: "Vestidos" },
+    ];
+
+    defaultOrder.forEach((d) => {
+      if (moldes.some((m) => m.categoryKey === d.key)) {
+        list.push(d);
+        seen.add(d.key);
+      }
+    });
+
+    // Novas categorias personalizadas cadastradas no admin
+    moldes.forEach((m) => {
+      if (m.categoryKey && !seen.has(m.categoryKey)) {
+        list.push({ key: m.categoryKey, label: m.category || m.categoryKey });
+        seen.add(m.categoryKey);
+      }
+    });
+
+    return list;
+  }, [moldes]);
+
   const filteredMoldes =
     selectedCategory === "todos"
-      ? MOLDES_DATA
-      : MOLDES_DATA.filter((m) => m.categoryKey === selectedCategory);
+      ? moldes
+      : moldes.filter((m) => m.categoryKey === selectedCategory);
 
   const toggleFaq = (index) => {
     setOpenFaq(openFaq === index ? null : index);
@@ -159,104 +321,24 @@ export default function MoldesPage() {
         </S.HeroInner>
       </S.Hero>
 
-      {/* ── 2. FILTROS POR CATEGORIA ── */}
+      {/* ── 2. FILTROS POR CATEGORIA (DINÂMICOS) ── */}
       <S.FilterSection>
-        <S.FilterBtn
-          type="button"
-          $active={selectedCategory === "todos"}
-          onClick={() => setSelectedCategory("todos")}
-        >
-          Todos os Moldes
-        </S.FilterBtn>
-        <S.FilterBtn
-          type="button"
-          $active={selectedCategory === "blazers"}
-          onClick={() => setSelectedCategory("blazers")}
-        >
-          Blazers
-        </S.FilterBtn>
-        <S.FilterBtn
-          type="button"
-          $active={selectedCategory === "camisas"}
-          onClick={() => setSelectedCategory("camisas")}
-        >
-          Camisas
-        </S.FilterBtn>
-        <S.FilterBtn
-          type="button"
-          $active={selectedCategory === "saias"}
-          onClick={() => setSelectedCategory("saias")}
-        >
-          Saias
-        </S.FilterBtn>
-        <S.FilterBtn
-          type="button"
-          $active={selectedCategory === "blusas"}
-          onClick={() => setSelectedCategory("blusas")}
-        >
-          Blusas
-        </S.FilterBtn>
+        {categories.map((cat) => (
+          <S.FilterBtn
+            key={cat.key}
+            type="button"
+            $active={selectedCategory === cat.key}
+            onClick={() => setSelectedCategory(cat.key)}
+          >
+            {cat.label}
+          </S.FilterBtn>
+        ))}
       </S.FilterSection>
 
       {/* ── 3. VITRINE DE PRODUTOS ── */}
       <S.ProductsSection>
         {filteredMoldes.map((molde) => (
-          <S.ProductCard key={molde.id}>
-            <S.CardMedia>
-              <Image
-                src={molde.image}
-                alt={molde.alt}
-                width={500}
-                height={500}
-                priority
-              />
-            </S.CardMedia>
-
-            <S.CardBody>
-              <div className="metaRow">
-                <span className="category">{molde.category}</span>
-                <span className="sizes">{molde.sizes}</span>
-              </div>
-
-              <h2>{molde.title}</h2>
-              <p className="desc">{molde.description}</p>
-
-              <ul className="featuresList">
-                {molde.features.map((feature, i) => (
-                  <li key={i}>{feature}</li>
-                ))}
-              </ul>
-
-              <div className="actionArea">
-                <a
-                  href={molde.buyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btnBuy"
-                >
-                  Comprar Molde na Hotmart →
-                </a>
-                <span className="formatNote">
-                  Download em PDF · Acesso Vitalício na Hotmart
-                </span>
-                <a
-                  href="#tabela-de-medidas"
-                  style={{
-                    textAlign: "center",
-                    fontSize: "0.82rem",
-                    color: "#6b5d50",
-                    textDecoration: "underline",
-                    fontFamily: "var(--atelier-ui)",
-                    fontWeight: "600",
-                    marginTop: "0.35rem",
-                    cursor: "pointer",
-                  }}
-                >
-                  Consultar tabela de medidas (cm) 📏
-                </a>
-              </div>
-            </S.CardBody>
-          </S.ProductCard>
+          <MoldeCardItem key={molde.id} molde={molde} />
         ))}
       </S.ProductsSection>
 

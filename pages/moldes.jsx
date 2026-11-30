@@ -1,8 +1,9 @@
 import MoldesPage from "../PagesComponents/Moldes/Moldes";
 import { absoluteUrl, getSiteOrigin } from "../lib/siteUrl";
+import { getMoldes } from "../lib/moldesStorage";
 
-export default function MoldesRoute(props) {
-  return <MoldesPage />;
+export default function MoldesRoute({ moldes, ...props }) {
+  return <MoldesPage initialMoldes={moldes} />;
 }
 
 export async function getStaticProps() {
@@ -26,8 +27,24 @@ export async function getStaticProps() {
     .filter(Boolean)
     .join(", ");
 
+  let moldes = [];
+  try {
+    moldes = await getMoldes();
+  } catch (err) {
+    console.error("Erro ao carregar moldes no getStaticProps:", err);
+  }
+
   const metaDescription =
-    "Compre moldes digitais prontos em PDF da Grazyela Couto: Blazer Russo, Camisa Clássica, Saia Enviesada e Blusa Simples. Tamanhos do 38 ao 54 com margens inclusas, prontos para imprimir em folha A4.";
+    "Compre moldes digitais prontos em PDF da Grazyela Couto. Modelagens completas com margens inclusas, prontas para imprimir em folha A4 com gabarito.";
+
+  const productItems = moldes.map((m, index) => ({
+    "@type": "Product",
+    position: index + 1,
+    name: m.title,
+    description: m.description || m.title,
+    url: m.buyUrl,
+    image: m.image?.startsWith("http") ? m.image : `${origin}${m.image}`,
+  }));
 
   const jsonLd = [
     {
@@ -42,45 +59,13 @@ export async function getStaticProps() {
     {
       "@type": "ItemList",
       name: "Moldes Digitais em PDF — Grazyela Couto",
-      itemListElement: [
-        {
-          "@type": "Product",
-          position: 1,
-          name: "Molde Digital Blazer Russo de Alfaiataria",
-          description:
-            "Molde digital em PDF de blazer de alfaiataria estruturado com manga com fenda funcional e forro completo.",
-          url: "https://hotmart.com/pt-br/marketplace/produtos/molde-blazer-russo/K108013877Y",
-        },
-        {
-          "@type": "Product",
-          position: 2,
-          name: "Molde Digital Camisa Clássica Feminina",
-          description:
-            "Molde digital em PDF com grade completa do 38 ao 54, margens inclusas e gabarito A4.",
-          url: "https://hotmart.com/pt-br/marketplace/produtos/molde-digital-camisa-classica-feminina/R106672757A",
-        },
-        {
-          "@type": "Product",
-          position: 3,
-          name: "Molde Digital Saia Enviesada",
-          description:
-            "Molde digital de saia no corte enviesado em PDF do 38 ao 54 com caimento fluido.",
-          url: "https://hotmart.com/pt-br/marketplace/produtos/molde-digital-saia-enviesada-tamanho-38-a-54/Y107019938P",
-        },
-        {
-          "@type": "Product",
-          position: 4,
-          name: "Molde Digital Blusa Simples",
-          description:
-            "Molde digital de blusa regata com pence de busto em PDF pronto para imprimir.",
-          url: "https://hotmart.com/pt-br/marketplace/produtos/blusa-simples/V108121681W",
-        },
-      ],
+      itemListElement: productItems,
     },
   ];
 
   return {
     props: {
+      moldes,
       seo: {
         title,
         metaDescription,
@@ -90,6 +75,6 @@ export async function getStaticProps() {
         jsonLd,
       },
     },
-    revalidate: 3600,
+    revalidate: 60,
   };
 }

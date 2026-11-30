@@ -1,0 +1,1264 @@
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import * as S from "./style";
+
+const PRESET_CATEGORIES = [
+  "Blazers",
+  "Camisas",
+  "Saias",
+  "Blusas",
+  "Vestidos",
+  "Calças",
+  "Macacões",
+  "Casacos",
+  "Outros",
+];
+
+const PRESET_IMAGES = [
+  { label: "Blazer Russo", path: "/images/bio/molde_blazer_russo.webp" },
+  { label: "Camisa Clássica", path: "/images/bio/molde_camisa_classica.webp" },
+  { label: "Saia Enviesada", path: "/images/bio/molde_saia_enviesada.webp" },
+  { label: "Blusa Simples", path: "/images/bio/molde_blusa_simples.webp" },
+  { label: "Alfaiataria", path: "/images/bio/alfaiataria.jpeg" },
+  { label: "Blazer Geral", path: "/images/bio/blazer.jpeg" },
+  { label: "Modelagem & Costura", path: "/images/bio/modelagem_costura.jpeg" },
+];
+
+const INITIAL_FORM = {
+  id: "",
+  title: "",
+  category: "Blusas",
+  customCategory: "",
+  sizes: "Tamanhos 38 ao 54",
+  buyUrl: "",
+  image: "/images/bio/molde_blusa_simples.webp",
+  alt: "",
+  description: "",
+  features: [
+    "Grade completa do tamanho 38 ao 54",
+    "Arquivo PDF pronto para imprimir em folha A4 com gabarito",
+    "Acesso imediato no e-mail logo após a confirmação",
+  ],
+  hasVariations: false,
+  variations: [],
+};
+
+export default function AdminMoldes() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+
+  const [moldes, setMoldes] = useState([]);
+  const [loadingMoldes, setLoadingMoldes] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [imageTab, setImageTab] = useState("upload"); // 'upload' | 'url' | 'preset'
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const [toast, setToast] = useState(null);
+
+  const showToast = (message, type = "success") => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(null);
+    }, 3800);
+  };
+
+  // 1. Checar autenticação inicial
+  useEffect(() => {
+    fetch("/api/admin/auth")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.authenticated) {
+          setIsAuthenticated(true);
+          loadMoldes();
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        setCheckingAuth(false);
+      });
+  }, []);
+
+  const loadMoldes = async () => {
+    setLoadingMoldes(true);
+    try {
+      const res = await fetch("/api/admin/moldes");
+      if (res.ok) {
+        const data = await res.json();
+        setMoldes(data.moldes || []);
+      } else {
+        showToast("Erro ao carregar moldes", "error");
+      }
+    } catch (e) {
+      showToast("Falha de rede ao carregar moldes", "error");
+    } finally {
+      setLoadingMoldes(false);
+    }
+  };
+
+  // Login
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginError("");
+    setLoginLoading(true);
+
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setIsAuthenticated(true);
+        loadMoldes();
+      } else {
+        setLoginError(data.error || "Senha incorreta. Tente novamente.");
+      }
+    } catch (err) {
+      setLoginError("Erro ao conectar com o servidor.");
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  // Logout
+  const handleLogout = async () => {
+    await fetch("/api/admin/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "logout" }),
+    });
+    setIsAuthenticated(false);
+    setMoldes([]);
+  };
+
+  // Abrir Modal para criar novo
+  const handleOpenCreate = () => {
+    setFormData({
+      ...INITIAL_FORM,
+      id: "",
+      features: [...INITIAL_FORM.features],
+      variations: [],
+    });
+    setIsEditing(false);
+    setIsModalOpen(true);
+  };
+
+  // Abrir Modal para editar
+  const handleOpenEdit = (molde) => {
+    const isCustomCat = !PRESET_CATEGORIES.includes(molde.category);
+    setFormData({
+      id: molde.id || "",
+      title: molde.title || "",
+      category: isCustomCat ? "Outros" : molde.category || "Outros",
+      customCategory: isCustomCat ? molde.category : "",
+      sizes: molde.sizes || "Tamanhos 38 ao 54",
+      buyUrl: molde.buyUrl || "",
+      image: molde.image || "/images/bio/molde_blusa_simples.webp",
+      alt: molde.alt || "",
+      description: molde.description || "",
+      features:
+        Array.isArray(molde.features) && molde.features.length > 0
+          ? [...molde.features]
+          : [...INITIAL_FORM.features],
+      hasVariations: Boolean(
+        molde.hasVariations &&
+          Array.isArray(molde.variations) &&
+          molde.variations.length > 0
+      ),
+      variations:
+        Array.isArray(molde.variations) && molde.variations.length > 0
+          ? JSON.parse(JSON.stringify(molde.variations))
+          : [],
+    });
+    setIsEditing(true);
+    setIsModalOpen(true);
+  };
+
+  // Duplicar produto
+  const handleDuplicate = (molde) => {
+    setFormData({
+      id: "",
+      title: `${molde.title} (Cópia)`,
+      category: PRESET_CATEGORIES.includes(molde.category)
+        ? molde.category
+        : "Outros",
+      customCategory: !PRESET_CATEGORIES.includes(molde.category)
+        ? molde.category
+        : "",
+      sizes: molde.sizes || "",
+      buyUrl: molde.buyUrl || "",
+      image: molde.image || "",
+      alt: molde.alt ? `${molde.alt} (Cópia)` : "",
+      description: molde.description || "",
+      features: [...(molde.features || [])],
+      hasVariations: Boolean(molde.hasVariations),
+      variations: JSON.parse(JSON.stringify(molde.variations || [])),
+    });
+    setIsEditing(false);
+    setIsModalOpen(true);
+  };
+
+  // Excluir molde
+  const handleDelete = async (molde) => {
+    const confirm = window.confirm(
+      `Deseja realmente excluir o molde "${molde.title}"? Esta ação removerá o produto da vitrine.`
+    );
+    if (!confirm) return;
+
+    try {
+      const res = await fetch(`/api/admin/moldes?id=${encodeURIComponent(molde.id)}`, {
+        method: "DELETE",
+      });
+
+      if (res.ok) {
+        setMoldes((prev) => prev.filter((m) => m.id !== molde.id));
+        showToast("Molde excluído com sucesso!");
+      } else {
+        const data = await res.json();
+        showToast(data.error || "Erro ao excluir molde", "error");
+      }
+    } catch (e) {
+      showToast("Falha de rede ao excluir molde", "error");
+    }
+  };
+
+  // Mover na ordenação
+  const handleMove = async (index, direction) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= moldes.length) return;
+
+    const newMoldes = [...moldes];
+    const [moved] = newMoldes.splice(index, 1);
+    newMoldes.splice(targetIndex, 0, moved);
+
+    setMoldes(newMoldes);
+
+    try {
+      const res = await fetch("/api/admin/moldes", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ moldes: newMoldes }),
+      });
+
+      if (res.ok) {
+        showToast("Ordem dos produtos atualizada!");
+      }
+    } catch (e) {
+      showToast("Erro ao salvar nova ordem", "error");
+    }
+  };
+
+  // Upload de Imagem do computador
+  const handleFileUpload = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    const reader = new FileReader();
+
+    reader.onload = async () => {
+      try {
+        const base64Data = reader.result;
+
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            data: base64Data,
+            filename: file.name,
+          }),
+        });
+
+        const data = await res.json();
+        if (res.ok && data.url) {
+          setFormData((prev) => ({
+            ...prev,
+            image: data.url,
+            alt: prev.alt || `Molde Digital ${prev.title || "Grazyela Couto"}`,
+          }));
+          showToast("Imagem carregada com sucesso!");
+        } else {
+          showToast(data.error || "Erro no upload da imagem", "error");
+        }
+      } catch (err) {
+        showToast("Falha ao enviar imagem", "error");
+      } finally {
+        setUploadingImage(false);
+      }
+    };
+
+    reader.onerror = () => {
+      showToast("Não foi possível ler o arquivo selecionado", "error");
+      setUploadingImage(false);
+    };
+
+    reader.readAsDataURL(file);
+  };
+
+  // Gerenciamento de Variações
+  const handleAddVariation = () => {
+    setFormData((prev) => ({
+      ...prev,
+      variations: [
+        ...prev.variations,
+        {
+          id: `var-${Date.now()}-${prev.variations.length + 1}`,
+          name: "",
+          sizes: "",
+          buyUrl: prev.buyUrl || "",
+          price: "",
+          badge: "",
+        },
+      ],
+    }));
+  };
+
+  const handleUpdateVariation = (index, field, value) => {
+    setFormData((prev) => {
+      const list = [...prev.variations];
+      list[index] = { ...list[index], [field]: value };
+      return { ...prev, variations: list };
+    });
+  };
+
+  const handleRemoveVariation = (index) => {
+    setFormData((prev) => {
+      const list = prev.variations.filter((_, i) => i !== index);
+      return { ...prev, variations: list };
+    });
+  };
+
+  // Gerenciamento de Features (Bullets)
+  const handleAddFeature = () => {
+    setFormData((prev) => ({
+      ...prev,
+      features: [...prev.features, ""],
+    }));
+  };
+
+  const handleUpdateFeature = (index, value) => {
+    setFormData((prev) => {
+      const list = [...prev.features];
+      list[index] = value;
+      return { ...prev, features: list };
+    });
+  };
+
+  const handleRemoveFeature = (index) => {
+    setFormData((prev) => ({
+      ...prev,
+      features: prev.features.filter((_, i) => i !== index),
+    }));
+  };
+
+  // Salvar Molde
+  const handleSaveMolde = async (e) => {
+    e.preventDefault();
+
+    if (!formData.title.trim()) {
+      showToast("O título do produto é obrigatório", "error");
+      return;
+    }
+
+    if (!formData.buyUrl.trim()) {
+      showToast("O link de compra/checkout é obrigatório", "error");
+      return;
+    }
+
+    // Se tem variações ativadas, validar que há pelo menos uma e que tem nome e link
+    if (formData.hasVariations) {
+      if (formData.variations.length === 0) {
+        showToast(
+          "Você ativou variações. Adicione pelo menos uma variação ou desative a opção.",
+          "error"
+        );
+        return;
+      }
+      for (const v of formData.variations) {
+        if (!v.name.trim() || !v.buyUrl.trim()) {
+          showToast(
+            "Preencha o nome e o link de compra de todas as variações cadastradas.",
+            "error"
+          );
+          return;
+        }
+      }
+    }
+
+    setSaving(true);
+
+    const finalCategory =
+      formData.category === "Outros" && formData.customCategory.trim()
+        ? formData.customCategory.trim()
+        : formData.category;
+
+    const payload = {
+      ...formData,
+      category: finalCategory,
+      features: formData.features.filter((f) => f && f.trim()),
+    };
+
+    try {
+      const res = await fetch("/api/admin/moldes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast(
+          isEditing
+            ? "Molde atualizado com sucesso!"
+            : "Novo molde adicionado à vitrine!"
+        );
+        setIsModalOpen(false);
+        loadMoldes();
+      } else {
+        showToast(data.error || "Erro ao salvar molde", "error");
+      }
+    } catch (err) {
+      showToast("Falha de rede ao salvar", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Filtragem na busca
+  const filteredList = useMemo(() => {
+    if (!search.trim()) return moldes;
+    const term = search.toLowerCase();
+    return moldes.filter(
+      (m) =>
+        m.title?.toLowerCase().includes(term) ||
+        m.category?.toLowerCase().includes(term) ||
+        m.sizes?.toLowerCase().includes(term)
+    );
+  }, [moldes, search]);
+
+  const stats = useMemo(() => {
+    const total = moldes.length;
+    const categoriesCount = new Set(moldes.map((m) => m.categoryKey)).size;
+    const withVariations = moldes.filter(
+      (m) =>
+        m.hasVariations && Array.isArray(m.variations) && m.variations.length > 0
+    ).length;
+    return { total, categoriesCount, withVariations };
+  }, [moldes]);
+
+  // Se ainda estiver checando login inicial
+  if (checkingAuth) {
+    return (
+      <S.AdminPage>
+        <div
+          style={{
+            minHeight: "100vh",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#7a7065",
+            fontSize: "0.95rem",
+          }}
+        >
+          Carregando painel administrativo...
+        </div>
+      </S.AdminPage>
+    );
+  }
+
+  // TELA DE LOGIN
+  if (!isAuthenticated) {
+    return (
+      <S.AdminPage>
+        <S.LoginContainer>
+          <S.LoginCard>
+            <div className="brandLogo">
+              <span className="icon">📐</span>
+              <h1>Grazyela Couto</h1>
+              <p>Painel Administrativo da Loja de Moldes</p>
+            </div>
+
+            <form onSubmit={handleLogin}>
+              <div className="fieldGroup">
+                <label htmlFor="password">Senha de Administrador</label>
+                <input
+                  id="password"
+                  type="password"
+                  placeholder="Digite sua senha de acesso"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoFocus
+                  required
+                />
+              </div>
+
+              {loginError && <div className="errorMsg">{loginError}</div>}
+
+              <button
+                type="submit"
+                className="btnLogin"
+                disabled={loginLoading}
+              >
+                {loginLoading ? "Entrando..." : "Acessar Painel →"}
+              </button>
+            </form>
+
+            <Link
+              href="/moldes"
+              style={{
+                fontSize: "0.82rem",
+                color: "#7a7065",
+                textDecoration: "none",
+                marginTop: "0.5rem",
+              }}
+            >
+              ← Voltar para a Loja de Moldes
+            </Link>
+          </S.LoginCard>
+        </S.LoginContainer>
+      </S.AdminPage>
+    );
+  }
+
+  // DASHBOARD PRINCIPAL
+  return (
+    <S.AdminPage>
+      {/* ── HEADER ── */}
+      <S.Header>
+        <S.HeaderInner>
+          <S.HeaderTitle>
+            <div className="logoBadge">📐</div>
+            <div className="textGroup">
+              <h1>Loja de Moldes · Painel de Administração</h1>
+              <p>Gerencie produtos, imagens, tamanhos, links e variações</p>
+            </div>
+          </S.HeaderTitle>
+
+          <S.HeaderActions>
+            <Link
+              href="/moldes"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btnStore"
+            >
+              <span>Ver Loja Ao Vivo</span>
+              <span>↗</span>
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="btnLogout"
+            >
+              Sair
+            </button>
+          </S.HeaderActions>
+        </S.HeaderInner>
+      </S.Header>
+
+      {/* ── MAIN ── */}
+      <S.Main>
+        {/* STATS */}
+        <S.StatsBar>
+          <div className="statCard">
+            <div>
+              <div className="label">Total de Moldes</div>
+              <div className="value">{stats.total}</div>
+            </div>
+            <div className="icon">📦</div>
+          </div>
+          <div className="statCard">
+            <div>
+              <div className="label">Categorias Ativas</div>
+              <div className="value">{stats.categoriesCount}</div>
+            </div>
+            <div className="icon">🏷️</div>
+          </div>
+          <div className="statCard">
+            <div>
+              <div className="label">Produtos c/ Variações</div>
+              <div className="value">{stats.withVariations}</div>
+            </div>
+            <div className="icon">✨</div>
+          </div>
+        </S.StatsBar>
+
+        {/* TOOLBAR */}
+        <S.ControlsBar>
+          <div className="searchBox">
+            <span className="searchIcon">🔍</span>
+            <input
+              type="text"
+              placeholder="Pesquisar por título, categoria ou tamanho..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+
+          <button
+            type="button"
+            className="btnCreate"
+            onClick={handleOpenCreate}
+          >
+            <span>+</span>
+            <span>Adicionar Novo Molde</span>
+          </button>
+        </S.ControlsBar>
+
+        {/* LISTAGEM DE PRODUTOS */}
+        {loadingMoldes ? (
+          <div style={{ textAlign: "center", padding: "3rem", color: "#7a7065" }}>
+            Carregando catálogo de moldes...
+          </div>
+        ) : filteredList.length === 0 ? (
+          <S.EmptyState>
+            <span className="icon">✂️</span>
+            <h3>Nenhum molde encontrado</h3>
+            <p>
+              {search
+                ? "Nenhum molde corresponde à pesquisa digitada."
+                : "Seu catálogo está vazio. Clique no botão acima para adicionar seu primeiro produto."}
+            </p>
+          </S.EmptyState>
+        ) : (
+          <S.ProductGrid>
+            {filteredList.map((molde, index) => {
+              const hasVars =
+                Boolean(molde.hasVariations) &&
+                Array.isArray(molde.variations) &&
+                molde.variations.length > 0;
+
+              return (
+                <S.Card key={molde.id || index}>
+                  <S.CardHeader>
+                    <div className="thumbWrap">
+                      <Image
+                        src={molde.image}
+                        alt={molde.alt || molde.title}
+                        width={88}
+                        height={88}
+                        unoptimized={
+                          typeof molde.image === "string" &&
+                          (molde.image.startsWith("http") ||
+                            molde.image.startsWith("data:"))
+                        }
+                      />
+                    </div>
+
+                    <div className="metaCol">
+                      <div className="tags">
+                        <span className="badgeCat">{molde.category}</span>
+                        <span className="badgeSize">{molde.sizes}</span>
+                      </div>
+                      <h3 title={molde.title}>{molde.title}</h3>
+                      <a
+                        href={molde.buyUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="linkUrl"
+                        title={molde.buyUrl}
+                      >
+                        🔗 {molde.buyUrl}
+                      </a>
+                    </div>
+                  </S.CardHeader>
+
+                  <S.CardBody>
+                    <p className="desc">{molde.description || "Sem descrição."}</p>
+
+                    {hasVars ? (
+                      <div>
+                        <div className="variationsBadge">
+                          <span>✨ Possui {molde.variations.length} variações:</span>
+                        </div>
+                        <div className="varChips" style={{ marginTop: "0.4rem" }}>
+                          {molde.variations.map((v, vIdx) => (
+                            <span key={v.id || vIdx} className="chip">
+                              {v.name} {v.price && `(${v.price})`}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <span
+                        style={{
+                          fontSize: "0.78rem",
+                          color: "#8a7f73",
+                          fontStyle: "italic",
+                        }}
+                      >
+                        Produto único (sem variações)
+                      </span>
+                    )}
+                  </S.CardBody>
+
+                  <S.CardFooter>
+                    <div className="orderButtons">
+                      <button
+                        type="button"
+                        title="Mover para cima"
+                        disabled={index === 0}
+                        onClick={() => handleMove(index, -1)}
+                      >
+                        ▲
+                      </button>
+                      <button
+                        type="button"
+                        title="Mover para baixo"
+                        disabled={index === filteredList.length - 1}
+                        onClick={() => handleMove(index, 1)}
+                      >
+                        ▼
+                      </button>
+                    </div>
+
+                    <div className="actionButtons">
+                      <button
+                        type="button"
+                        className="btnEdit"
+                        onClick={() => handleDuplicate(molde)}
+                        title="Criar cópia deste molde"
+                        style={{
+                          background: "#faf8f5",
+                          borderColor: "#dcd3c7",
+                          color: "#4a4239",
+                        }}
+                      >
+                        Duplicar
+                      </button>
+                      <button
+                        type="button"
+                        className="btnEdit"
+                        onClick={() => handleOpenEdit(molde)}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="btnDelete"
+                        onClick={() => handleDelete(molde)}
+                      >
+                        Excluir
+                      </button>
+                    </div>
+                  </S.CardFooter>
+                </S.Card>
+              );
+            })}
+          </S.ProductGrid>
+        )}
+      </S.Main>
+
+      {/* ── MODAL DE CRIAR / EDITAR ── */}
+      {isModalOpen && (
+        <S.ModalBackdrop
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving) setIsModalOpen(false);
+          }}
+        >
+          <S.ModalDialog>
+            <S.ModalHeader>
+              <h2>{isEditing ? "Editar Molde" : "Novo Molde de Costura"}</h2>
+              <button
+                type="button"
+                className="btnClose"
+                onClick={() => !saving && setIsModalOpen(false)}
+              >
+                ✕
+              </button>
+            </S.ModalHeader>
+
+            <form onSubmit={handleSaveMolde} style={{ display: "contents" }}>
+              <S.ModalBody>
+                {/* 1. TÍTULO E CATEGORIA */}
+                <S.FormGroup>
+                  <label htmlFor="molde-title">
+                    Título do Molde <span className="req">*</span>
+                  </label>
+                  <input
+                    id="molde-title"
+                    type="text"
+                    placeholder="Ex: Vestido Evasê com Manga Raglan"
+                    value={formData.title}
+                    onChange={(e) =>
+                      setFormData({ ...formData, title: e.target.value })
+                    }
+                    required
+                  />
+                </S.FormGroup>
+
+                <S.FormRow>
+                  <S.FormGroup>
+                    <label htmlFor="molde-category">
+                      Categoria <span className="req">*</span>
+                    </label>
+                    <select
+                      id="molde-category"
+                      value={formData.category}
+                      onChange={(e) =>
+                        setFormData({ ...formData, category: e.target.value })
+                      }
+                    >
+                      {PRESET_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </S.FormGroup>
+
+                  <S.FormGroup>
+                    <label htmlFor="molde-sizes">
+                      Tamanho / Grade Principal <span className="req">*</span>
+                    </label>
+                    <input
+                      id="molde-sizes"
+                      type="text"
+                      placeholder="Ex: Tamanhos 38 ao 54 ou Grade Multitamanhos"
+                      value={formData.sizes}
+                      onChange={(e) =>
+                        setFormData({ ...formData, sizes: e.target.value })
+                      }
+                      required
+                    />
+                  </S.FormGroup>
+                </S.FormRow>
+
+                {formData.category === "Outros" && (
+                  <S.FormGroup>
+                    <label htmlFor="molde-custom-category">
+                      Nome da Categoria Personalizada
+                    </label>
+                    <input
+                      id="molde-custom-category"
+                      type="text"
+                      placeholder="Ex: Vestidos de Festa"
+                      value={formData.customCategory}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          customCategory: e.target.value,
+                        })
+                      }
+                    />
+                  </S.FormGroup>
+                )}
+
+                {/* 2. LINK PRINCIPAL DE COMPRA */}
+                <S.FormGroup>
+                  <label htmlFor="molde-link">
+                    Link de Compra Principal (Hotmart / Checkout){" "}
+                    <span className="req">*</span>
+                  </label>
+                  <input
+                    id="molde-link"
+                    type="url"
+                    placeholder="https://hotmart.com/... ou https://pay.hotmart.com/..."
+                    value={formData.buyUrl}
+                    onChange={(e) =>
+                      setFormData({ ...formData, buyUrl: e.target.value })
+                    }
+                    required
+                  />
+                  <span className="hint">
+                    Se este produto possuir variações abaixo, este link funcionará
+                    como link padrão ou geral.
+                  </span>
+                </S.FormGroup>
+
+                {/* 3. IMAGEM DO PRODUTO */}
+                <S.FormGroup>
+                  <label>
+                    Imagem do Molde <span className="req">*</span>
+                  </label>
+                  <S.ImageUploadBox>
+                    <div className="tabsRow">
+                      <button
+                        type="button"
+                        className={imageTab === "upload" ? "active" : ""}
+                        onClick={() => setImageTab("upload")}
+                      >
+                        📁 Enviar do Computador
+                      </button>
+                      <button
+                        type="button"
+                        className={imageTab === "url" ? "active" : ""}
+                        onClick={() => setImageTab("url")}
+                      >
+                        🔗 Link / URL Externa
+                      </button>
+                      <button
+                        type="button"
+                        className={imageTab === "preset" ? "active" : ""}
+                        onClick={() => setImageTab("preset")}
+                      >
+                        🖼️ Imagens do Ateliê
+                      </button>
+                    </div>
+
+                    {imageTab === "upload" && (
+                      <div
+                        className="dropZone"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <div className="icon">☁️</div>
+                        <p>
+                          {uploadingImage
+                            ? "Enviando imagem..."
+                            : "Clique aqui para selecionar uma foto (JPG, PNG, WEBP)"}
+                        </p>
+                        <small>Dimensão ideal recomendada: 500 x 500 px ou formato quadrado</small>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleFileUpload}
+                        />
+                      </div>
+                    )}
+
+                    {imageTab === "url" && (
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                        <input
+                          type="url"
+                          placeholder="Cole a URL da imagem (https://...)"
+                          value={formData.image}
+                          onChange={(e) =>
+                            setFormData({ ...formData, image: e.target.value })
+                          }
+                        />
+                      </div>
+                    )}
+
+                    {imageTab === "preset" && (
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))",
+                          gap: "0.5rem",
+                        }}
+                      >
+                        {PRESET_IMAGES.map((p) => (
+                          <button
+                            key={p.path}
+                            type="button"
+                            onClick={() =>
+                              setFormData({ ...formData, image: p.path })
+                            }
+                            style={{
+                              padding: "0.45rem",
+                              background:
+                                formData.image === p.path ? "#fdf2f2" : "#ffffff",
+                              border:
+                                formData.image === p.path
+                                  ? "2px solid #8f1a20"
+                                  : "1px solid #dcd3c7",
+                              borderRadius: "6px",
+                              fontSize: "0.76rem",
+                              fontWeight: "600",
+                              cursor: "pointer",
+                              textAlign: "center",
+                            }}
+                          >
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {formData.image && (
+                      <div className="previewArea">
+                        <div className="imgThumb">
+                          <Image
+                            src={formData.image}
+                            alt="Preview"
+                            width={70}
+                            height={70}
+                            unoptimized={
+                              typeof formData.image === "string" &&
+                              (formData.image.startsWith("http") ||
+                                formData.image.startsWith("data:"))
+                            }
+                          />
+                        </div>
+                        <div className="infoCol">
+                          <div className="urlText">
+                            {formData.image.length > 50
+                              ? formData.image.substring(0, 50) + "..."
+                              : formData.image}
+                          </div>
+                          <button
+                            type="button"
+                            className="btnRemove"
+                            onClick={() =>
+                              setFormData({
+                                ...formData,
+                                image: "/images/bio/molde_blusa_simples.webp",
+                              })
+                            }
+                          >
+                            Restaurar padrão
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </S.ImageUploadBox>
+                </S.FormGroup>
+
+                {/* 4. SEÇÃO DE VARIAÇÕES (SE FOR DO MESMO PRODUTO) */}
+                <S.VariationsContainer>
+                  <div className="toggleRow">
+                    <div className="toggleText">
+                      <strong>Variações do Produto (Mesmo Molde)</strong>
+                      <span>
+                        Ative se você vende tamanhos separados (ex: 38, 40, 42)
+                        com links próprios, ou combos com/sem aula.
+                      </span>
+                    </div>
+
+                    <label className="switch">
+                      <input
+                        type="checkbox"
+                        checked={formData.hasVariations}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setFormData((prev) => ({
+                            ...prev,
+                            hasVariations: checked,
+                            variations:
+                              checked && prev.variations.length === 0
+                                ? [
+                                    {
+                                      id: `var-${Date.now()}-1`,
+                                      name: "Tamanho 38",
+                                      sizes: "Tamanho 38",
+                                      buyUrl: prev.buyUrl || "",
+                                      price: "",
+                                      badge: "",
+                                    },
+                                    {
+                                      id: `var-${Date.now()}-2`,
+                                      name: "Tamanho 40",
+                                      sizes: "Tamanho 40",
+                                      buyUrl: prev.buyUrl || "",
+                                      price: "",
+                                      badge: "",
+                                    },
+                                  ]
+                                : prev.variations,
+                          }));
+                        }}
+                      />
+                      <span className="slider" />
+                    </label>
+                  </div>
+
+                  {formData.hasVariations && (
+                    <>
+                      <div className="varList">
+                        {formData.variations.map((v, vIdx) => (
+                          <div key={v.id || vIdx} className="varItem">
+                            <div className="varItemHeader">
+                              <span>Variação #{vIdx + 1}</span>
+                              <button
+                                type="button"
+                                className="btnRemoveVar"
+                                onClick={() => handleRemoveVariation(vIdx)}
+                              >
+                                Remover ✕
+                              </button>
+                            </div>
+
+                            <div className="varFields">
+                              <S.FormGroup>
+                                <label>Nome / Rótulo da Opção *</label>
+                                <input
+                                  type="text"
+                                  placeholder="Ex: Tamanho 38 ou Grade Completa"
+                                  value={v.name}
+                                  onChange={(e) =>
+                                    handleUpdateVariation(
+                                      vIdx,
+                                      "name",
+                                      e.target.value
+                                    )
+                                  }
+                                  required
+                                />
+                              </S.FormGroup>
+
+                              <S.FormGroup>
+                                <label>Tamanho Correspondente</label>
+                                <input
+                                  type="text"
+                                  placeholder="Ex: 38 ou 38 ao 54"
+                                  value={v.sizes}
+                                  onChange={(e) =>
+                                    handleUpdateVariation(
+                                      vIdx,
+                                      "sizes",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </S.FormGroup>
+                            </div>
+
+                            <div className="varFieldFull">
+                              <S.FormGroup>
+                                <label>Link de Compra Desta Variação *</label>
+                                <input
+                                  type="url"
+                                  placeholder="https://hotmart.com/... (link específico desta opção)"
+                                  value={v.buyUrl}
+                                  onChange={(e) =>
+                                    handleUpdateVariation(
+                                      vIdx,
+                                      "buyUrl",
+                                      e.target.value
+                                    )
+                                  }
+                                  required
+                                />
+                              </S.FormGroup>
+                            </div>
+
+                            <div className="varFields">
+                              <S.FormGroup>
+                                <label>Preço ou Nota (Opcional)</label>
+                                <input
+                                  type="text"
+                                  placeholder="Ex: R$ 37,00 ou PDF A4"
+                                  value={v.price}
+                                  onChange={(e) =>
+                                    handleUpdateVariation(
+                                      vIdx,
+                                      "price",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </S.FormGroup>
+
+                              <S.FormGroup>
+                                <label>Destaque / Badge (Opcional)</label>
+                                <input
+                                  type="text"
+                                  placeholder="Ex: Mais Vendido ou Recomendado"
+                                  value={v.badge}
+                                  onChange={(e) =>
+                                    handleUpdateVariation(
+                                      vIdx,
+                                      "badge",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </S.FormGroup>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="btnAddVar"
+                        onClick={handleAddVariation}
+                      >
+                        + Adicionar Outra Variação
+                      </button>
+                    </>
+                  )}
+                </S.VariationsContainer>
+
+                {/* 5. DESCRIÇÃO E DESTAQUES */}
+                <S.FormGroup>
+                  <label htmlFor="molde-desc">Descrição do Molde</label>
+                  <textarea
+                    id="molde-desc"
+                    placeholder="Descreva a modelagem, caimento, tecidos recomendados..."
+                    value={formData.description}
+                    onChange={(e) =>
+                      setFormData({ ...formData, description: e.target.value })
+                    }
+                  />
+                </S.FormGroup>
+
+                <S.FormGroup>
+                  <label>Destaques / Benefícios (Bullets na vitrine)</label>
+                  <S.FeaturesBuilder>
+                    {formData.features.map((feat, fIdx) => (
+                      <div key={fIdx} className="featureItem">
+                        <input
+                          type="text"
+                          placeholder="Ex: Margens de costura inclusas no molde"
+                          value={feat}
+                          onChange={(e) =>
+                            handleUpdateFeature(fIdx, e.target.value)
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="btnRemoveFeat"
+                          onClick={() => handleRemoveFeature(fIdx)}
+                          title="Remover destaque"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      className="btnAddFeat"
+                      onClick={handleAddFeature}
+                    >
+                      + Adicionar outro destaque
+                    </button>
+                  </S.FeaturesBuilder>
+                </S.FormGroup>
+              </S.ModalBody>
+
+              <S.ModalFooter>
+                <button
+                  type="button"
+                  className="btnCancel"
+                  onClick={() => setIsModalOpen(false)}
+                  disabled={saving}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="btnSave"
+                  disabled={saving}
+                >
+                  {saving ? "Salvando..." : "Salvar Molde"}
+                </button>
+              </S.ModalFooter>
+            </form>
+          </S.ModalDialog>
+        </S.ModalBackdrop>
+      )}
+
+      {/* TOAST NOTIFICATION */}
+      {toast && (
+        <S.ToastBanner className={toast.type}>
+          <span>{toast.type === "success" ? "✓" : "⚠️"}</span>
+          <span>{toast.message}</span>
+        </S.ToastBanner>
+      )}
+    </S.AdminPage>
+  );
+}
