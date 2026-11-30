@@ -840,20 +840,20 @@ export default function AdminMoldes() {
             if (e.target === e.currentTarget && !saving) setIsModalOpen(false);
           }}
         >
-          <S.ModalDialog>
+          <S.ModalDialog as="form" onSubmit={handleSaveMolde}>
             <S.ModalHeader>
               <h2>{isEditing ? "Editar Molde" : "Novo Molde de Costura"}</h2>
               <button
                 type="button"
                 className="btnClose"
                 onClick={() => !saving && setIsModalOpen(false)}
+                title="Fechar"
               >
                 ✕
               </button>
             </S.ModalHeader>
 
-            <form onSubmit={handleSaveMolde} style={{ display: "contents" }}>
-              <S.ModalBody>
+            <S.ModalBody>
                 {/* 1. TÍTULO E CATEGORIA */}
                 <S.FormGroup>
                   <label htmlFor="molde-title">
@@ -1400,7 +1400,6 @@ export default function AdminMoldes() {
                   {saving ? "Salvando..." : "Salvar Molde"}
                 </button>
               </S.ModalFooter>
-            </form>
           </S.ModalDialog>
         </S.ModalBackdrop>
       )}

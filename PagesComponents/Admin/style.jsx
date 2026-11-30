@@ -653,60 +653,101 @@ export const ModalBackdrop = styled.div`
   backdrop-filter: blur(4px);
   z-index: 100;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 1.5rem;
+  padding: 1.5rem 1rem;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+
+  ${customMedia.lessThan("mobile")`
+    padding: 0.75rem 0.5rem;
+  `}
 `;
 
 export const ModalDialog = styled.div`
   background: #ffffff;
   width: 100%;
-  max-width: 740px;
-  max-height: 90vh;
+  max-width: 760px;
+  max-height: calc(100vh - 3rem);
+  max-height: calc(100dvh - 3rem);
+  margin: auto;
   border-radius: 12px;
   border: 1px solid #e7ded4;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
   display: flex;
   flex-direction: column;
   animation: ${modalFade} 0.25s ease-out;
   overflow: hidden;
+  position: relative;
+
+  ${customMedia.lessThan("mobile")`
+    max-height: calc(100dvh - 1.5rem);
+    border-radius: 10px;
+  `}
 `;
 
 export const ModalHeader = styled.div`
   padding: 1.25rem 1.75rem;
   border-bottom: 1px solid #f0ebe4;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
 
   h2 {
     margin: 0;
     font-size: 1.25rem;
     font-weight: 700;
     color: #1a1715;
+    line-height: 1.3;
   }
 
   .btnClose {
     background: transparent;
     border: none;
     font-size: 1.4rem;
+    line-height: 1;
     color: #887d72;
     cursor: pointer;
-    padding: 0.25rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
 
     &:hover {
       color: #1a1715;
+      background: #f4efe9;
     }
   }
+
+  ${customMedia.lessThan("mobile")`
+    padding: 1rem 1.25rem;
+
+    h2 {
+      font-size: 1.1rem;
+    }
+  `}
 `;
 
 export const ModalBody = styled.div`
   padding: 1.75rem;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+
+  ${customMedia.lessThan("mobile")`
+    padding: 1.25rem 1rem;
+    gap: 1.25rem;
+  `}
 `;
 
 export const ModalFooter = styled.div`
@@ -717,6 +758,9 @@ export const ModalFooter = styled.div`
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
 
   .btnCancel {
     padding: 0.7rem 1.25rem;
@@ -727,6 +771,7 @@ export const ModalFooter = styled.div`
     font-weight: 600;
     color: #554d44;
     cursor: pointer;
+    transition: all 0.15s ease;
 
     &:hover {
       background: #f5f0e9;
@@ -754,6 +799,16 @@ export const ModalFooter = styled.div`
       cursor: not-allowed;
     }
   }
+
+  ${customMedia.lessThan("mobile")`
+    padding: 0.9rem 1rem;
+
+    .btnCancel, .btnSave {
+      flex: 1;
+      text-align: center;
+      justify-content: center;
+    }
+  `}
 `;
 
 /* ─────────────────────────────────────────
