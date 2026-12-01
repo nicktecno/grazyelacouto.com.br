@@ -68,6 +68,7 @@ export default function AdminMoldes() {
   const fileInputRef = useRef(null);
   const pdfInputRef = useRef(null);
   const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [uploadingVarPdfIndex, setUploadingVarPdfIndex] = useState(null);
 
   const [toast, setToast] = useState(null);
 
@@ -188,7 +189,10 @@ export default function AdminMoldes() {
       ),
       variations:
         Array.isArray(molde.variations) && molde.variations.length > 0
-          ? JSON.parse(JSON.stringify(molde.variations))
+          ? JSON.parse(JSON.stringify(molde.variations)).map((v) => ({
+              ...v,
+              pdfFile: v.pdfFile || "",
+            }))
           : [],
     });
     setIsEditing(true);
@@ -216,7 +220,10 @@ export default function AdminMoldes() {
       description: molde.description || "",
       features: [...(molde.features || [])],
       hasVariations: Boolean(molde.hasVariations),
-      variations: JSON.parse(JSON.stringify(molde.variations || [])),
+      variations: JSON.parse(JSON.stringify(molde.variations || [])).map((v) => ({
+        ...v,
+        pdfFile: v.pdfFile || "",
+      })),
     });
     setIsEditing(false);
     setIsModalOpen(true);
@@ -322,6 +329,7 @@ export default function AdminMoldes() {
   // Upload do Arquivo PDF do Molde
   const handlePdfUpload = (e) => {
     const file = e.target.files && e.target.files[0];
+    e.target.value = "";
     if (!file) return;
 
     setUploadingPdf(true);
@@ -360,6 +368,48 @@ export default function AdminMoldes() {
     reader.readAsDataURL(file);
   };
 
+  // Upload do Arquivo PDF de uma Variação específica
+  const handleVariationPdfUpload = (index, e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadingVarPdfIndex(index);
+    const reader = new FileReader();
+
+    reader.onload = async () => {
+      try {
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            data: reader.result,
+            filename: file.name,
+          }),
+        });
+
+        const data = await res.json();
+        if (res.ok && data.url) {
+          handleUpdateVariation(index, "pdfFile", data.url);
+          showToast(`PDF da variação #${index + 1} enviado com sucesso!`);
+        } else {
+          showToast(data.error || "Erro no upload do PDF da variação", "error");
+        }
+      } catch (err) {
+        showToast("Falha ao enviar arquivo PDF da variação", "error");
+      } finally {
+        setUploadingVarPdfIndex(null);
+      }
+    };
+
+    reader.onerror = () => {
+      showToast("Não foi possível ler o arquivo PDF", "error");
+      setUploadingVarPdfIndex(null);
+    };
+
+    reader.readAsDataURL(file);
+  };
+
   // Gerenciamento de Variações
   const handleAddVariation = () => {
     setFormData((prev) => ({
@@ -371,7 +421,8 @@ export default function AdminMoldes() {
           name: "",
           sizes: "",
           buyUrl: prev.buyUrl || "",
-          price: "",
+          pdfFile: "",
+          price: prev.price || "",
           badge: "",
         },
       ],
@@ -435,7 +486,7 @@ export default function AdminMoldes() {
       return;
     }
 
-    // Se tem variações ativadas, validar que há pelo menos uma e que tem nome
+    // Se tem variações ativadas, validar que há pelo menos uma e que tem nome e PDF/Link
     if (formData.hasVariations) {
       if (formData.variations.length === 0) {
         showToast(
@@ -448,6 +499,26 @@ export default function AdminMoldes() {
         if (!v.name.trim()) {
           showToast(
             "Preencha o nome de todas as variações cadastradas.",
+            "error"
+          );
+          return;
+        }
+        if (
+          formData.checkoutType === "stripe" &&
+          !(v.pdfFile || "").trim()
+        ) {
+          showToast(
+            `Envie o arquivo PDF da variação "${v.name}" antes de salvar.`,
+            "error"
+          );
+          return;
+        }
+        if (
+          formData.checkoutType === "hotmart" &&
+          !(v.buyUrl || "").trim()
+        ) {
+          showToast(
+            `Informe o link de compra da variação "${v.name}" antes de salvar.`,
             "error"
           );
           return;
@@ -987,7 +1058,7 @@ export default function AdminMoldes() {
                   )}
                 </S.FormRow>
 
-                {formData.checkoutType === "stripe" && (
+                {formData.checkoutType === "stripe" && !formData.hasVariations && (
                   <S.FormGroup>
                     <label>
                       Arquivo PDF do Molde (Para Download após o Pagamento)
@@ -1004,6 +1075,7 @@ export default function AdminMoldes() {
                       <button
                         type="button"
                         onClick={() => pdfInputRef.current?.click()}
+                        disabled={uploadingPdf}
                         style={{
                           padding: "0.75rem 1rem",
                           background: "#ffffff",
@@ -1011,7 +1083,7 @@ export default function AdminMoldes() {
                           color: "#7a5d2e",
                           borderRadius: "6px",
                           fontWeight: "700",
-                          cursor: "pointer",
+                          cursor: uploadingPdf ? "not-allowed" : "pointer",
                           whiteSpace: "nowrap",
                         }}
                       >
@@ -1029,6 +1101,26 @@ export default function AdminMoldes() {
                       O cliente receberá acesso a esse PDF imediatamente após o pagamento ser confirmado pela Stripe.
                     </span>
                   </S.FormGroup>
+                )}
+
+                {formData.checkoutType === "stripe" && formData.hasVariations && (
+                  <div
+                    style={{
+                      background: "#fdfbf7",
+                      border: "1px solid #e6d6bc",
+                      borderLeft: "4px solid #c4a46a",
+                      borderRadius: "6px",
+                      padding: "0.75rem 1rem",
+                      fontSize: "0.84rem",
+                      color: "#5c4928",
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    <strong>📄 PDF individual por variação ativado:</strong>{" "}
+                    envie o arquivo PDF específico de cada variação na seção{" "}
+                    <strong>Variações do Produto</strong> abaixo. A aluna
+                    receberá exatamente o PDF da variação que comprar.
+                  </div>
                 )}
 
                 {/* 3. IMAGEM DO PRODUTO */}
@@ -1176,8 +1268,9 @@ export default function AdminMoldes() {
                     <div className="toggleText">
                       <strong>Variações do Produto (Mesmo Molde)</strong>
                       <span>
-                        Ative se você vende tamanhos separados (ex: 38, 40, 42)
-                        com links próprios, ou combos com/sem aula.
+                        Ative se você vende tamanhos ou opções separados (ex: 38,
+                        40, 42) — cada variação terá seu próprio PDF (Stripe) ou
+                        link próprio (Hotmart).
                       </span>
                     </div>
 
@@ -1198,7 +1291,8 @@ export default function AdminMoldes() {
                                       name: "Tamanho 38",
                                       sizes: "Tamanho 38",
                                       buyUrl: prev.buyUrl || "",
-                                      price: "",
+                                      pdfFile: "",
+                                      price: prev.price || "",
                                       badge: "",
                                     },
                                     {
@@ -1206,7 +1300,8 @@ export default function AdminMoldes() {
                                       name: "Tamanho 40",
                                       sizes: "Tamanho 40",
                                       buyUrl: prev.buyUrl || "",
-                                      price: "",
+                                      pdfFile: "",
+                                      price: prev.price || "",
                                       badge: "",
                                     },
                                   ]
@@ -1236,7 +1331,10 @@ export default function AdminMoldes() {
 
                             <div className="varFields">
                               <S.FormGroup>
-                                <label>Nome / Rótulo da Opção *</label>
+                                <label>
+                                  Nome / Rótulo da Opção{" "}
+                                  <span className="req">*</span>
+                                </label>
                                 <input
                                   type="text"
                                   placeholder="Ex: Tamanho 38 ou Grade Completa"
@@ -1269,31 +1367,137 @@ export default function AdminMoldes() {
                               </S.FormGroup>
                             </div>
 
-                            <div className="varFieldFull">
-                              <S.FormGroup>
-                                <label>Link de Compra Desta Variação *</label>
-                                <input
-                                  type="url"
-                                  placeholder="https://hotmart.com/... (link específico desta opção)"
-                                  value={v.buyUrl}
-                                  onChange={(e) =>
-                                    handleUpdateVariation(
-                                      vIdx,
-                                      "buyUrl",
-                                      e.target.value
-                                    )
-                                  }
-                                  required
-                                />
-                              </S.FormGroup>
-                            </div>
+                            {formData.checkoutType === "stripe" ? (
+                              <div className="varFieldFull">
+                                <S.FormGroup>
+                                  <label>
+                                    Arquivo PDF desta Variação{" "}
+                                    <span className="req">*</span>
+                                  </label>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      gap: "0.5rem",
+                                      alignItems: "center",
+                                    }}
+                                  >
+                                    <input
+                                      type="text"
+                                      placeholder="Suba o PDF desta variação ou cole a URL..."
+                                      value={v.pdfFile || ""}
+                                      onChange={(e) =>
+                                        handleUpdateVariation(
+                                          vIdx,
+                                          "pdfFile",
+                                          e.target.value
+                                        )
+                                      }
+                                      required
+                                    />
+                                    <label
+                                      style={{
+                                        padding: "0.7rem 0.95rem",
+                                        background: v.pdfFile
+                                          ? "#f0fdf4"
+                                          : "#ffffff",
+                                        border: v.pdfFile
+                                          ? "1px solid #86efac"
+                                          : "1px solid #c4a46a",
+                                        color: v.pdfFile
+                                          ? "#166534"
+                                          : "#7a5d2e",
+                                        borderRadius: "6px",
+                                        fontWeight: "700",
+                                        fontSize: "0.85rem",
+                                        cursor:
+                                          uploadingVarPdfIndex === vIdx
+                                            ? "not-allowed"
+                                            : "pointer",
+                                        whiteSpace: "nowrap",
+                                        flexShrink: 0,
+                                        margin: 0,
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: "0.3rem",
+                                      }}
+                                    >
+                                      {uploadingVarPdfIndex === vIdx
+                                        ? "Enviando..."
+                                        : v.pdfFile
+                                        ? "✅ Trocar PDF"
+                                        : "📁 Subir PDF"}
+                                      <input
+                                        type="file"
+                                        accept=".pdf,application/pdf"
+                                        disabled={uploadingVarPdfIndex === vIdx}
+                                        style={{ display: "none" }}
+                                        onChange={(e) =>
+                                          handleVariationPdfUpload(vIdx, e)
+                                        }
+                                      />
+                                    </label>
+                                  </div>
+                                  {v.pdfFile && (
+                                    <span
+                                      className="hint"
+                                      style={{ color: "#166534" }}
+                                    >
+                                      ✓ PDF anexado para esta variação.{" "}
+                                      <a
+                                        href={v.pdfFile}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        style={{
+                                          color: "#8f1a20",
+                                          fontWeight: 600,
+                                          textDecoration: "underline",
+                                        }}
+                                      >
+                                        Visualizar PDF
+                                      </a>
+                                    </span>
+                                  )}
+                                </S.FormGroup>
+                              </div>
+                            ) : (
+                              <div className="varFieldFull">
+                                <S.FormGroup>
+                                  <label>
+                                    Link de Compra Desta Variação{" "}
+                                    <span className="req">*</span>
+                                  </label>
+                                  <input
+                                    type="url"
+                                    placeholder="https://hotmart.com/... (link específico desta opção)"
+                                    value={v.buyUrl}
+                                    onChange={(e) =>
+                                      handleUpdateVariation(
+                                        vIdx,
+                                        "buyUrl",
+                                        e.target.value
+                                      )
+                                    }
+                                    required
+                                  />
+                                </S.FormGroup>
+                              </div>
+                            )}
 
                             <div className="varFields">
                               <S.FormGroup>
-                                <label>Preço ou Nota (Opcional)</label>
+                                <label>
+                                  {formData.checkoutType === "stripe"
+                                    ? "Preço desta Variação (R$)"
+                                    : "Preço ou Nota (Opcional)"}
+                                </label>
                                 <input
                                   type="text"
-                                  placeholder="Ex: R$ 37,00 ou PDF A4"
+                                  inputMode="decimal"
+                                  placeholder={
+                                    formData.checkoutType === "stripe"
+                                      ? "Ex: 29.90 (vazio = preço principal)"
+                                      : "Ex: R$ 37,00 ou PDF A4"
+                                  }
                                   value={v.price}
                                   onChange={(e) =>
                                     handleUpdateVariation(
