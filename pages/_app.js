@@ -6,6 +6,8 @@ import Header from "../components/header/header";
 import Head from "next/head";
 import Footer from "../components/footer/footer";
 import { absoluteUrl, getSiteOrigin } from "../lib/siteUrl";
+import { CartProvider } from "../context/CartContext";
+import CartDrawer from "../components/CartDrawer/CartDrawer";
 
 function buildJsonLd(extraNodes = []) {
   const origin = getSiteOrigin();
@@ -68,7 +70,7 @@ function MyApp({ Component, pageProps }) {
   const jsonLd = buildJsonLd(seo?.jsonLd);
 
   return (
-    <>
+    <CartProvider>
       <ToastContainer />
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -122,7 +124,8 @@ function MyApp({ Component, pageProps }) {
       />
       <Component {...pageProps} />
       {!Component.noLayout && <Footer />}
-    </>
+      <CartDrawer />
+    </CartProvider>
   );
 }
 

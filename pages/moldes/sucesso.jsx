@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import Head from "next/head";
 import Link from "next/link";
 import styled, { keyframes } from "styled-components";
+import { useCart } from "../../context/CartContext";
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(16px); }
@@ -10,7 +11,7 @@ const fadeIn = keyframes`
 `;
 
 const Page = styled.main`
-  min-height: 100vh;
+  min-height: 85vh;
   background: #faf8f5;
   color: #1a1715;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "DM Sans", sans-serif;
@@ -18,15 +19,15 @@ const Page = styled.main`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2rem 1.5rem;
+  padding: 2.5rem 1.25rem 4rem;
 `;
 
 const Container = styled.div`
   width: 100%;
-  max-width: 620px;
+  max-width: 680px;
   background: #ffffff;
   border: 1px solid #e7ded4;
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.05);
   padding: 2.5rem 2rem;
   display: flex;
@@ -54,7 +55,7 @@ const Container = styled.div`
   h1 {
     margin: 0;
     font-family: "Cormorant Garamond", Georgia, serif;
-    font-size: clamp(2rem, 5vw, 2.6rem);
+    font-size: clamp(2rem, 5vw, 2.5rem);
     font-weight: 700;
     color: #1a1715;
     line-height: 1.15;
@@ -62,69 +63,126 @@ const Container = styled.div`
 
   .subtitle {
     margin: 0;
-    font-size: 1rem;
+    font-size: 0.98rem;
     color: #60574d;
-    line-height: 1.5;
+    line-height: 1.55;
   }
 
-  .productBox {
+  .itemsStack {
     width: 100%;
-    background: #fdfbf7;
-    border: 1px solid #ebdccb;
-    border-radius: 8px;
-    padding: 1.25rem;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.9rem;
     text-align: left;
+  }
 
-    .label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #7a5d2e;
-    }
+  .itemCard {
+    background: #fdfbf7;
+    border: 1px solid #ebdccb;
+    border-radius: 10px;
+    padding: 1.15rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
 
-    .title {
-      font-size: 1.15rem;
+    .itemTitle {
+      font-size: 1.05rem;
       font-weight: 700;
       color: #1a1715;
     }
 
-    .customer {
-      font-size: 0.85rem;
-      color: #6b6155;
+    .itemVar {
+      display: inline-block;
+      margin-top: 0.2rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #7a5d2e;
+      background: #f5ecdc;
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+    }
+
+    .filesButtons {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
     }
   }
 
   .btnDownload {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     gap: 0.5rem;
     width: 100%;
-    padding: 1.1rem 1.5rem;
+    padding: 0.85rem 1.15rem;
     background: #8f1a20;
     color: #ffffff !important;
-    border-radius: 6px;
-    font-size: 1.05rem;
+    border-radius: 7px;
+    font-size: 0.94rem;
     font-weight: 700;
     text-decoration: none;
-    box-shadow: 0 6px 18px rgba(143, 26, 32, 0.25);
-    transition: all 0.25s ease;
+    transition: all 0.2s ease;
 
     &:hover {
       background: #6b1217;
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(143, 26, 32, 0.35);
+      transform: translateY(-1px);
+    }
+
+    &.secondary {
+      background: #ffffff;
+      color: #7a5d2e !important;
+      border: 1px solid #d5bf9c;
+
+      &:hover {
+        background: #faf5ec;
+      }
+    }
+  }
+
+  .portalCard {
+    width: 100%;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    padding: 1.2rem 1.35rem;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+
+    strong {
+      color: #14532d;
+      font-size: 0.96rem;
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: #166534;
+      line-height: 1.5;
+    }
+
+    a.portalBtn {
+      align-self: flex-start;
+      padding: 0.7rem 1.25rem;
+      background: #166534;
+      color: #ffffff;
+      border-radius: 7px;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+
+      &:hover {
+        background: #14532d;
+      }
     }
   }
 
   .tipsBox {
     width: 100%;
     background: #faf7f2;
-    border-radius: 6px;
+    border-radius: 8px;
     padding: 1rem 1.25rem;
     text-align: left;
     font-size: 0.84rem;
@@ -153,6 +211,8 @@ const Container = styled.div`
     gap: 1.25rem;
     margin-top: 0.5rem;
     font-size: 0.85rem;
+    flex-wrap: wrap;
+    justify-content: center;
 
     a {
       color: #7a5d2e;
@@ -169,6 +229,7 @@ const Container = styled.div`
 export default function MoldesSucessoPage() {
   const router = useRouter();
   const { session_id } = router.query;
+  const { clearCart } = useCart();
 
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
@@ -182,6 +243,9 @@ export default function MoldesSucessoPage() {
       .then((resData) => {
         if (resData && !resData.error) {
           setData(resData);
+          if (resData.paid) {
+            clearCart();
+          }
         } else {
           setError(resData.error || "Não foi possível verificar o pagamento");
         }
@@ -192,7 +256,7 @@ export default function MoldesSucessoPage() {
       .finally(() => {
         setLoading(false);
       });
-  }, [router.isReady, session_id]);
+  }, [router.isReady, session_id, clearCart]);
 
   return (
     <>
@@ -212,7 +276,10 @@ export default function MoldesSucessoPage() {
               <span style={{ fontSize: "2.5rem" }}>⚠️</span>
               <h1>Verificação de Pagamento</h1>
               <p className="subtitle">{error}</p>
-              <Link href="/moldes" style={{ marginTop: "1rem", color: "#8f1a20", fontWeight: "700" }}>
+              <Link
+                href="/moldes"
+                style={{ marginTop: "1rem", color: "#8f1a20", fontWeight: "700" }}
+              >
                 ← Voltar para a Loja de Moldes
               </Link>
             </>
@@ -223,42 +290,85 @@ export default function MoldesSucessoPage() {
                 <span>Pagamento Confirmado</span>
               </div>
 
-              <h1>Seu Molde está Liberado!</h1>
+              <h1>Seus Moldes estão Liberados!</h1>
               <p className="subtitle">
-                Olá, <strong>{data.customerName}</strong>! Seu pagamento foi
-                processado com sucesso pela Stripe.
+                Olá, <strong>{data.customerName}</strong>! Comprovante enviado
+                para <strong>{data.customerEmail}</strong>.
               </p>
 
-              <div className="productBox">
-                <span className="label">Produto Adquirido</span>
-                <span className="title">{data.productTitle}</span>
-                <span className="customer">
-                  Comprovante enviado para: <strong>{data.customerEmail}</strong>
-                </span>
+              {/* LISTA DE TODOS OS MOLDES / ARQUIVOS ADQUIRIDOS */}
+              <div className="itemsStack">
+                {Array.isArray(data.items) && data.items.length > 0 ? (
+                  data.items.map((item) => (
+                    <div key={item.id} className="itemCard">
+                      <div>
+                        <div className="itemTitle">{item.moldeTitle}</div>
+                        {item.variationLabel && (
+                          <span className="itemVar">{item.variationLabel}</span>
+                        )}
+                      </div>
+                      <div className="filesButtons">
+                        {(item.files || []).map((file, idx) => (
+                          <a
+                            key={idx}
+                            href={file.downloadUrl}
+                            className={`btnDownload ${
+                              idx > 0 ? "secondary" : ""
+                            }`}
+                          >
+                            <span>📥 {file.label}</span>
+                            <span>Baixar →</span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                ) : data.downloadUrl ? (
+                  <a href={data.downloadUrl} className="btnDownload">
+                    <span>📥 Baixar Molde Digital em PDF</span>
+                    <span>Baixar →</span>
+                  </a>
+                ) : null}
               </div>
 
-              <a
-                href={data.downloadUrl}
-                download
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btnDownload"
-              >
-                <span>📥</span>
-                <span>Baixar Molde Digital em PDF</span>
-              </a>
+              {data.accountCreated && (
+                <div className="portalCard">
+                  <strong>
+                    🔑 Sua Área da Aluna foi criada automaticamente!
+                  </strong>
+                  <p>
+                    Seus moldes ficam salvos com segurança na sua conta (
+                    <strong>{data.customerEmail}</strong>). Você já está
+                    conectada e pode baixar seus arquivos sempre que precisar.
+                  </p>
+                  <Link href="/minha-conta" className="portalBtn">
+                    Acessar Minha Biblioteca de Moldes →
+                  </Link>
+                </div>
+              )}
 
               <div className="tipsBox">
                 <strong>📏 Instruções para Impressão em Casa:</strong>
                 <ul>
-                  <li>Imprima em folhas sulfite normais no formato <strong>A4</strong>.</li>
-                  <li>Nas configurações da impressora, selecione <strong>Escala 100%</strong> (não use "ajustar à página").</li>
-                  <li>Confira o quadrado de teste de <strong>5x5 cm</strong> na folha 1 antes de cortar.</li>
+                  <li>
+                    Imprima em folhas sulfite normais no formato{" "}
+                    <strong>A4</strong>.
+                  </li>
+                  <li>
+                    Nas configurações da impressora, selecione{" "}
+                    <strong>Escala 100% / Tamanho Real</strong> (não use
+                    &quot;ajustar à página&quot;).
+                  </li>
+                  <li>
+                    Confira o quadrado de teste de <strong>5x5 cm</strong> na
+                    folha 1 antes de cortar.
+                  </li>
                   <li>Junte as folhas seguindo as linhas-guia numeradas.</li>
                 </ul>
               </div>
 
               <div className="footerLinks">
+                <Link href="/minha-conta">Ir para Minha Conta</Link>
                 <Link href="/moldes">Voltar para a Loja de Moldes</Link>
                 <a
                   href="https://wa.me/5513997637854?text=Ol%C3%A1%2C%20acabei%20de%20comprar%20um%20molde%20no%20site%20da%20Grazyela!"
@@ -274,12 +384,16 @@ export default function MoldesSucessoPage() {
               <span style={{ fontSize: "2.5rem" }}>⏳</span>
               <h1>Pagamento em Processamento</h1>
               <p className="subtitle">
-                Se você pagou via Boleto ou Pix agendado, a confirmação pode levar
-                alguns instantes. Assim que aprovado pela Stripe, seu molde será
-                enviado diretamente para o seu e-mail.
+                Se você pagou via Boleto ou Pix agendado, a confirmação pode
+                levar alguns instantes. Assim que aprovado pela Stripe, seus
+                moldes serão liberados automaticamente na sua{" "}
+                <strong>Área da Aluna</strong> e enviados para o seu e-mail.
               </p>
-              <Link href="/moldes" style={{ marginTop: "1rem", color: "#8f1a20", fontWeight: "700" }}>
-                ← Voltar para a Loja de Moldes
+              <Link
+                href="/minha-conta"
+                style={{ marginTop: "0.75rem", color: "#8f1a20", fontWeight: "700" }}
+              >
+                Acessar Minha Conta →
               </Link>
             </>
           )}

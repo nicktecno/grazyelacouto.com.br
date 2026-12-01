@@ -2,6 +2,12 @@ import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import * as S from "./style";
+import { useCart } from "../../context/CartContext";
+import {
+  formatPriceDisplay,
+  getVariationDisplayLabel,
+  parsePriceToCents,
+} from "../../lib/moldeUtils";
 
 import thumbBlazerRusso from "../../public/images/bio/molde_blazer_russo.webp";
 import thumbCamisa from "../../public/images/bio/molde_camisa_classica.webp";
@@ -119,10 +125,15 @@ const FAQ_ITEMS = [
 ];
 
 function MoldeCardItem({ molde }) {
+  const { addItem } = useCart();
   const hasVars =
     Boolean(molde.hasVariations) &&
     Array.isArray(molde.variations) &&
     molde.variations.length > 0;
+
+  const hasOptionGroups =
+    Array.isArray(molde.optionGroups) &&
+    molde.optionGroups.some((g) => g?.name && Array.isArray(g?.values) && g.values.length > 0);
 
   const [selectedVarIndex, setSelectedVarIndex] = useState(0);
   const [loadingCheckout, setLoadingCheckout] = useState(false);
@@ -133,6 +144,20 @@ function MoldeCardItem({ molde }) {
   const currentPrice = currentVar?.price || molde.price;
 
   const isStripe = (currentVar?.checkoutType || molde.checkoutType) === "stripe";
+  const detailHref = `/moldes/${molde.id}`;
+
+  const handleAddToCart = (e) => {
+    e.preventDefault();
+    addItem({
+      moldeId: molde.id,
+      moldeTitle: molde.title,
+      moldeImage: molde.image || "/images/bio/molde_blusa_simples.webp",
+      variationId: currentVar?.id || "",
+      variationLabel: getVariationDisplayLabel(currentVar),
+      selectedOptions: currentVar?.selectedOptions || {},
+      unitAmount: parsePriceToCents(currentPrice, 3700),
+    });
+  };
 
   const handleStripeCheckout = async (e) => {
     e.preventDefault();
@@ -169,14 +194,16 @@ function MoldeCardItem({ molde }) {
   return (
     <S.ProductCard key={molde.id}>
       <S.CardMedia>
-        <Image
-          src={molde.image}
-          alt={molde.alt || molde.title}
-          width={500}
-          height={500}
-          unoptimized={isRemoteImage}
-          priority
-        />
+        <Link href={detailHref} style={{ display: "block", width: "100%", height: "100%" }}>
+          <Image
+            src={molde.image}
+            alt={molde.alt || molde.title}
+            width={500}
+            height={500}
+            unoptimized={isRemoteImage}
+            priority
+          />
+        </Link>
       </S.CardMedia>
 
       <S.CardBody>
@@ -185,21 +212,27 @@ function MoldeCardItem({ molde }) {
           <span className="sizes">{currentSizes}</span>
         </div>
 
-        <h2>{molde.title}</h2>
+        <h2>
+          <Link href={detailHref} style={{ color: "inherit", textDecoration: "none" }}>
+            {molde.title}
+          </Link>
+        </h2>
         <p className="desc">{molde.description}</p>
 
         {hasVars && (
           <S.VariationSelector>
             <div className="varHeader">
-              <span className="varLabel">Variações disponíveis:</span>
+              <span className="varLabel">
+                {hasOptionGroups ? "Personalizável (tamanhos / opções):" : "Variações disponíveis:"}
+              </span>
               {currentPrice && (
                 <span className="varPriceTag">
-                  {currentPrice.startsWith?.("R$") ? currentPrice : `R$ ${currentPrice}`}
+                  {formatPriceDisplay(currentPrice, "R$ 37,00")}
                 </span>
               )}
             </div>
             <div className="varOptions">
-              {molde.variations.map((v, idx) => (
+              {molde.variations.slice(0, 6).map((v, idx) => (
                 <button
                   key={v.id || idx}
                   type="button"
@@ -211,6 +244,21 @@ function MoldeCardItem({ molde }) {
                   {v.badge && <span className="varBadge">{v.badge}</span>}
                 </button>
               ))}
+              {molde.variations.length > 6 && (
+                <Link
+                  href={detailHref}
+                  style={{
+                    fontSize: "0.78rem",
+                    color: "#8f1a20",
+                    fontWeight: 700,
+                    padding: "0.35rem 0.6rem",
+                    textDecoration: "underline",
+                    alignSelf: "center",
+                  }}
+                >
+                  +{molde.variations.length - 6} opções →
+                </Link>
+              )}
             </div>
           </S.VariationSelector>
         )}
@@ -223,22 +271,66 @@ function MoldeCardItem({ molde }) {
 
         <div className="actionArea">
           {isStripe ? (
-            <button
-              type="button"
-              className="btnBuy"
-              onClick={handleStripeCheckout}
-              disabled={loadingCheckout}
-              style={{
-                border: "none",
-                cursor: loadingCheckout ? "wait" : "pointer",
-              }}
-            >
-              {loadingCheckout
-                ? "Abrindo pagamento seguro... 🔒"
-                : currentPrice
-                ? `Comprar Molde (${currentPrice.startsWith?.("R$") ? currentPrice : `R$ ${currentPrice}`}) →`
-                : `Comprar Molde (R$ ${molde.price || "37,00"}) →`}
-            </button>
+            <>
+              {hasOptionGroups ? (
+                <Link href={detailHref} className="btnBuy" style={{ textDecoration: "none" }}>
+                  Escolher Medidas & Personalizar ({formatPriceDisplay(currentPrice, "R$ 37,00")}) →
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="btnBuy"
+                  onClick={handleAddToCart}
+                  disabled={loadingCheckout}
+                  style={{
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  🛒 Adicionar ao Carrinho ({formatPriceDisplay(currentPrice, "R$ 37,00")})
+                </button>
+              )}
+
+              <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.45rem" }}>
+                <Link
+                  href={detailHref}
+                  style={{
+                    flex: 1,
+                    textAlign: "center",
+                    padding: "0.55rem 0.75rem",
+                    borderRadius: "6px",
+                    border: "1px solid #d5c7b4",
+                    background: "#faf8f5",
+                    color: "#4a4035",
+                    fontSize: "0.8rem",
+                    fontWeight: 700,
+                    textDecoration: "none",
+                  }}
+                >
+                  📐 Ver Ficha & Detalhes
+                </Link>
+                {!hasOptionGroups && (
+                  <button
+                    type="button"
+                    onClick={handleStripeCheckout}
+                    disabled={loadingCheckout}
+                    style={{
+                      flex: 1,
+                      padding: "0.55rem 0.75rem",
+                      borderRadius: "6px",
+                      border: "1px solid #8f1a20",
+                      background: "#ffffff",
+                      color: "#8f1a20",
+                      fontSize: "0.8rem",
+                      fontWeight: 700,
+                      cursor: loadingCheckout ? "wait" : "pointer",
+                    }}
+                  >
+                    {loadingCheckout ? "Abrindo..." : "⚡ Comprar Agora"}
+                  </button>
+                )}
+              </div>
+            </>
           ) : (
             <a
               href={currentBuyUrl}
@@ -247,14 +339,14 @@ function MoldeCardItem({ molde }) {
               className="btnBuy"
             >
               {currentPrice
-                ? `Comprar Molde (${currentPrice}) →`
+                ? `Comprar Molde (${formatPriceDisplay(currentPrice)}) →`
                 : "Comprar Molde na Hotmart →"}
             </a>
           )}
 
           <span className="formatNote">
             {isStripe
-              ? "Pix e Cartão de Crédito · Download Imediato em PDF"
+              ? "Download Imediato · Acesso Permanente na Área da Aluna"
               : "Download em PDF · Acesso Vitalício na Hotmart"}
           </span>
           <a

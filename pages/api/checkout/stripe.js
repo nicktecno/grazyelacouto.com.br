@@ -1,6 +1,17 @@
 import { getStripe } from "../../../lib/stripe";
 import { getMoldes } from "../../../lib/moldesStorage";
 import { getSiteOrigin } from "../../../lib/siteUrl";
+import {
+  attachStripeSessionToOrder,
+  createPendingOrder,
+  generateId,
+  isDatabaseConfigured,
+} from "../../../lib/db";
+import {
+  getEffectiveFiles,
+  getVariationDisplayLabel,
+  parsePriceToCents,
+} from "../../../lib/moldeUtils";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -9,89 +20,135 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { moldeId, variationId } = req.body || {};
+    const body = req.body || {};
+    const requestedItems =
+      Array.isArray(body.items) && body.items.length > 0
+        ? body.items
+        : body.moldeId
+        ? [{ moldeId: body.moldeId, variationId: body.variationId || "" }]
+        : [];
 
-    if (!moldeId) {
-      return res.status(400).json({ error: "moldeId é obrigatório" });
+    if (requestedItems.length === 0) {
+      return res
+        .status(400)
+        .json({ error: "Nenhum molde selecionado para checkout." });
     }
 
     const moldes = await getMoldes();
-    const molde = moldes.find((m) => m.id === moldeId);
-
-    if (!molde) {
-      return res.status(404).json({ error: "Molde não encontrado" });
-    }
-
-    let variation = null;
-    if (variationId && Array.isArray(molde.variations)) {
-      variation = molde.variations.find((v) => v.id === variationId);
-    }
-
-    // Determinar preço em Reais (BRL)
-    let rawPrice = variation?.price || molde.price;
-    if (!rawPrice) {
-      // Se não tem preço direto, tenta extrair dígitos da string (ex: "R$ 37,00" -> 37.00)
-      const priceStr = variation?.price || molde.sizes || "";
-      const match = priceStr.match(/(\d+[.,]?\d*)/);
-      rawPrice = match ? match[1].replace(",", ".") : "37.00";
-    }
-
-    const numericPrice = parseFloat(
-      String(rawPrice).replace("R$", "").replace(/\s/g, "").replace(",", ".")
-    );
-
-    const finalAmount = !isNaN(numericPrice) && numericPrice > 0
-      ? Math.round(numericPrice * 100)
-      : 3700; // Padrão R$ 37,00
-
-    const stripe = getStripe();
     const origin = getSiteOrigin();
 
-    const productName = variation
-      ? `${molde.title} (${variation.name})`
-      : molde.title;
+    const resolvedItems = [];
+    const lineItems = [];
 
-    const sessionImages = [];
-    if (molde.image && typeof molde.image === "string") {
-      if (molde.image.startsWith("http")) {
-        sessionImages.push(molde.image);
-      } else if (molde.image.startsWith("/")) {
-        sessionImages.push(`${origin}${molde.image}`);
+    for (const reqItem of requestedItems) {
+      const molde = moldes.find((m) => m.id === reqItem.moldeId);
+      if (!molde) continue;
+
+      let variation = null;
+      if (reqItem.variationId && Array.isArray(molde.variations)) {
+        variation = molde.variations.find((v) => v.id === reqItem.variationId);
       }
-    }
 
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      locale: "pt-BR",
-      payment_method_types: ["card", "boleto"],
-      line_items: [
-        {
-          price_data: {
-            currency: "brl",
-            product_data: {
-              name: productName,
-              description:
-                molde.description?.slice(0, 200) ||
-                "Molde digital em PDF pronto para imprimir em folha A4 com gabarito de escala.",
-              images: sessionImages.length > 0 ? sessionImages : undefined,
-            },
-            unit_amount: finalAmount,
-          },
-          quantity: 1,
-        },
-      ],
-      metadata: {
+      const rawPrice = variation?.price || molde.price;
+      const unitAmount = parsePriceToCents(rawPrice, 3700);
+      const variationLabel = getVariationDisplayLabel(variation);
+      const productName = variationLabel
+        ? `${molde.title} — ${variationLabel}`
+        : molde.title;
+
+      const files = getEffectiveFiles(molde, variation);
+
+      const sessionImages = [];
+      if (molde.image && typeof molde.image === "string") {
+        if (molde.image.startsWith("http")) {
+          sessionImages.push(molde.image);
+        } else if (molde.image.startsWith("/")) {
+          sessionImages.push(`${origin}${molde.image}`);
+        }
+      }
+
+      resolvedItems.push({
         moldeId: molde.id,
         moldeTitle: molde.title,
+        moldeImage: molde.image || "",
         variationId: variation?.id || "",
-        variationName: variation?.name || "",
-        pdfFile: variation?.pdfFile || molde.pdfFile || "",
+        variationLabel,
+        selectedOptions: variation?.selectedOptions || {},
+        unitAmount,
+        files,
+      });
+
+      lineItems.push({
+        price_data: {
+          currency: "brl",
+          product_data: {
+            name: productName,
+            description:
+              molde.description?.slice(0, 180) ||
+              "Molde digital em PDF pronto para imprimir com gabarito de escala.",
+            images: sessionImages.length > 0 ? sessionImages : undefined,
+          },
+          unit_amount: unitAmount,
+        },
+        quantity: 1,
+      });
+    }
+
+    if (resolvedItems.length === 0) {
+      return res
+        .status(404)
+        .json({ error: "Nenhum dos moldes selecionados foi encontrado." });
+    }
+
+    const totalAmount = resolvedItems.reduce(
+      (sum, it) => sum + it.unitAmount,
+      0
+    );
+
+    let orderId = "";
+    if (isDatabaseConfigured()) {
+      orderId = generateId("ord");
+      await createPendingOrder({
+        orderId,
+        items: resolvedItems,
+        amountTotal: totalAmount,
+      });
+    }
+
+    const stripe = getStripe();
+    const firstItem = resolvedItems[0];
+
+    const sessionPayload = {
+      mode: "payment",
+      locale: "pt-BR",
+      line_items: lineItems,
+      customer_creation: "always",
+      metadata: {
+        orderId: orderId || "",
+        itemsCount: String(resolvedItems.length),
+        moldeId: firstItem.moldeId,
+        moldeTitle: firstItem.moldeTitle.slice(0, 120),
+        variationId: firstItem.variationId || "",
+        variationName: firstItem.variationLabel.slice(0, 120),
       },
       success_url: `${origin}/moldes/sucesso?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/moldes`,
-    });
+    };
 
-    return res.status(200).json({ url: session.url, id: session.id });
+    const session = await stripe.checkout.sessions.create(sessionPayload);
+
+    if (orderId) {
+      await attachStripeSessionToOrder({
+        orderId,
+        stripeSessionId: session.id,
+      });
+    }
+
+    return res.status(200).json({
+      url: session.url,
+      id: session.id,
+      orderId: orderId || null,
+    });
   } catch (err) {
     console.error("Erro ao criar sessão do Stripe Checkout:", err);
     return res

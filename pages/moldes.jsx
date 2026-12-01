@@ -1,6 +1,7 @@
 import MoldesPage from "../PagesComponents/Moldes/Moldes";
-import { absoluteUrl, getSiteOrigin } from "../lib/siteUrl";
+import { getSiteOrigin } from "../lib/siteUrl";
 import { getMoldes } from "../lib/moldesStorage";
+import { sanitizeMoldeForPublic } from "../lib/moldeUtils";
 
 export default function MoldesRoute({ moldes, ...props }) {
   return <MoldesPage initialMoldes={moldes} />;
@@ -37,12 +38,14 @@ export async function getStaticProps() {
   const metaDescription =
     "Compre moldes digitais prontos em PDF da Grazyela Couto. Modelagens completas com margens inclusas, prontas para imprimir em folha A4 com gabarito.";
 
-  const productItems = moldes.map((m, index) => ({
+  const safeMoldes = moldes.map(sanitizeMoldeForPublic);
+
+  const productItems = safeMoldes.map((m, index) => ({
     "@type": "Product",
     position: index + 1,
     name: m.title,
     description: m.description || m.title,
-    url: m.buyUrl,
+    url: `${origin}/moldes/${m.id}`,
     image: m.image?.startsWith("http") ? m.image : `${origin}${m.image}`,
   }));
 
@@ -65,7 +68,7 @@ export async function getStaticProps() {
 
   return {
     props: {
-      moldes,
+      moldes: safeMoldes,
       seo: {
         title,
         metaDescription,

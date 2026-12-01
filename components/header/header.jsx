@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 
 import * as S from "./style";
+import { useCart } from "../../context/CartContext";
 
 const NAV_LINKS = [
   { href: "/", label: "Início" },
@@ -11,12 +12,14 @@ const NAV_LINKS = [
   { href: "/pecas-de-alfaiataria", label: "Peças de Alfaiataria" },
   { href: "/modulo-blazer", label: "Módulo Blazer" },
   { href: "/moldes", label: "Moldes" },
+  { href: "/minha-conta", label: "Minha Conta" },
   { href: "/maratona", label: "Maratona" },
 ];
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const router = useRouter();
+  const { count, openCart } = useCart();
 
   // Fecha o menu móvel ao iniciar navegação
   useEffect(() => {
@@ -79,6 +82,29 @@ function Header() {
               </Link>
             );
           })}
+          {count > 0 && (
+            <button
+              type="button"
+              onClick={openCart}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.35rem",
+                padding: "0.42rem 0.85rem",
+                background: "#8f1a20",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "999px",
+                fontSize: "0.82rem",
+                fontWeight: 700,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+              }}
+              aria-label={`Abrir carrinho com ${count} item(ns)`}
+            >
+              🛒 Carrinho ({count})
+            </button>
+          )}
         </div>
 
         {/* Botão Hambúrguer mobile */}
@@ -119,6 +145,28 @@ function Header() {
               </Link>
             );
           })}
+          {count > 0 && (
+            <button
+              type="button"
+              className="mobileLink"
+              onClick={() => {
+                setMenuOpen(false);
+                openCart();
+              }}
+              style={{
+                width: "100%",
+                background: "#8f1a20",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "8px",
+                marginTop: "0.75rem",
+                cursor: "pointer",
+              }}
+            >
+              <span>🛒 Carrinho ({count})</span>
+              <span className="arrow">›</span>
+            </button>
+          )}
         </S.MobileNav>
         <S.MobileFooter>
           <span>Grazyela Couto</span>

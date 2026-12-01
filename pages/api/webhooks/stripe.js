@@ -1,6 +1,19 @@
 import { getStripe } from "../../../lib/stripe";
 import { getMoldes } from "../../../lib/moldesStorage";
-import { sendMoldeEmail } from "../../../lib/email";
+import {
+  sendMoldeEmail,
+  sendOrderConfirmationEmail,
+} from "../../../lib/email";
+import {
+  isDatabaseConfigured,
+  markOrderEmailSent,
+  markOrderPaid,
+} from "../../../lib/db";
+import {
+  getEffectiveFiles,
+  getVariationDisplayLabel,
+} from "../../../lib/moldeUtils";
+import { getSiteOrigin } from "../../../lib/siteUrl";
 
 export const config = {
   api: {
@@ -14,6 +27,38 @@ async function getRawBody(readable) {
     chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
   }
   return Buffer.concat(chunks);
+}
+
+async function buildFallbackItemsFromSession(session) {
+  const moldeId = session.metadata?.moldeId;
+  const variationId = session.metadata?.variationId;
+  if (!moldeId) return [];
+
+  try {
+    const moldes = await getMoldes();
+    const molde = moldes.find((m) => m.id === moldeId);
+    if (!molde) return [];
+
+    const variation =
+      variationId && Array.isArray(molde.variations)
+        ? molde.variations.find((v) => v.id === variationId)
+        : null;
+
+    return [
+      {
+        moldeId: molde.id,
+        moldeTitle: molde.title,
+        moldeImage: molde.image || "",
+        variationId: variation?.id || "",
+        variationLabel: getVariationDisplayLabel(variation),
+        selectedOptions: variation?.selectedOptions || {},
+        unitAmount: session.amount_total || 0,
+        files: getEffectiveFiles(molde, variation),
+      },
+    ];
+  } catch {
+    return [];
+  }
 }
 
 export default async function handler(req, res) {
@@ -34,7 +79,6 @@ export default async function handler(req, res) {
     if (webhookSecret && sig) {
       event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret);
     } else {
-      // Se não houver segredo de webhook configurado, lê o payload JSON diretamente
       event = JSON.parse(rawBody.toString("utf8"));
     }
   } catch (err) {
@@ -42,42 +86,70 @@ export default async function handler(req, res) {
     return res.status(400).send(`Webhook Error: ${err.message}`);
   }
 
-  // Evento quando o checkout é concluído com sucesso
-  if (event.type === "checkout.session.completed") {
+  const isCompletedEvent =
+    event.type === "checkout.session.completed" ||
+    event.type === "checkout.session.async_payment_succeeded";
+
+  if (isCompletedEvent) {
     const session = event.data.object;
+    const isPaid =
+      session.payment_status === "paid" ||
+      event.type === "checkout.session.async_payment_succeeded";
 
-    const email = session.customer_details?.email;
-    const name = session.customer_details?.name || "Costureira";
-    const moldeId = session.metadata?.moldeId;
-    const variationId = session.metadata?.variationId;
-
-    let molde = null;
-    let variation = null;
-
-    if (moldeId) {
-      try {
-        const moldes = await getMoldes();
-        molde = moldes.find((m) => m.id === moldeId);
-        if (molde && variationId && Array.isArray(molde.variations)) {
-          variation = molde.variations.find((v) => v.id === variationId);
-        }
-      } catch (err) {
-        console.error("Erro ao buscar molde no webhook:", err);
-      }
+    if (!isPaid) {
+      return res.status(200).json({ received: true, waitingPayment: true });
     }
 
-    const productTitle =
-      variation && molde
-        ? `${molde.title} (${variation.name})`
-        : molde?.title || session.metadata?.moldeTitle || "Molde Digital";
+    const email = session.customer_details?.email || "";
+    const name = session.customer_details?.name || "Costureira";
+    const orderId = session.metadata?.orderId || "";
+    const origin = getSiteOrigin();
 
-    const downloadUrl =
-      variation?.pdfFile ||
-      molde?.pdfFile ||
-      session.metadata?.pdfFile ||
-      "/downloads/lista-de-materiais-basicos-grazyela-couto.pdf";
+    if (isDatabaseConfigured()) {
+      try {
+        const fallbackItems = await buildFallbackItemsFromSession(session);
+        const result = await markOrderPaid({
+          stripeSessionId: session.id,
+          orderId,
+          customerEmail: email,
+          customerName: name,
+          paymentIntent:
+            typeof session.payment_intent === "string"
+              ? session.payment_intent
+              : "",
+          amountTotal: session.amount_total || 0,
+          fallbackItems,
+        });
 
-    if (email) {
+        if (email && result?.order && !result.alreadyEmailSent) {
+          const claimed = await markOrderEmailSent(result.order.id);
+          if (claimed) {
+            await sendOrderConfirmationEmail({
+              to: email,
+              customerName: name,
+              orderId: result.order.id,
+              items: result.items || [],
+              portalUrl: `${origin}/minha-conta`,
+            });
+          }
+        }
+      } catch (err) {
+        console.error("Erro ao processar pedido pago no Neon:", err);
+      }
+    } else if (email) {
+      // Fallback legado sem Neon configurado
+      const fallbackItems = await buildFallbackItemsFromSession(session);
+      const first = fallbackItems[0];
+      const downloadUrl =
+        first?.files?.[0]?.url ||
+        session.metadata?.pdfFile ||
+        "/downloads/lista-de-materiais-basicos-grazyela-couto.pdf";
+      const productTitle = first
+        ? `${first.moldeTitle}${
+            first.variationLabel ? ` (${first.variationLabel})` : ""
+          }`
+        : session.metadata?.moldeTitle || "Molde Digital";
+
       try {
         await sendMoldeEmail({
           to: email,
@@ -85,7 +157,6 @@ export default async function handler(req, res) {
           productTitle,
           downloadUrl,
         });
-        console.log(`E-mail com molde enviado com sucesso para ${email}`);
       } catch (emailErr) {
         console.error("Erro ao enviar e-mail via webhook:", emailErr);
       }

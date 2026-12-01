@@ -1,6 +1,48 @@
 import { getStripe } from "../../../lib/stripe";
 import { getMoldes } from "../../../lib/moldesStorage";
-import { sendMoldeEmail } from "../../../lib/email";
+import {
+  sendMoldeEmail,
+  sendOrderConfirmationEmail,
+} from "../../../lib/email";
+import {
+  isDatabaseConfigured,
+  markOrderEmailSent,
+  markOrderPaid,
+} from "../../../lib/db";
+import { setCustomerSessionCookie } from "../../../lib/customerAuth";
+import {
+  getEffectiveFiles,
+  getVariationDisplayLabel,
+} from "../../../lib/moldeUtils";
+import { getSiteOrigin } from "../../../lib/siteUrl";
+
+async function buildFallbackItemsFromSession(session) {
+  const moldeId = session.metadata?.moldeId;
+  const variationId = session.metadata?.variationId;
+  if (!moldeId) return [];
+
+  const moldes = await getMoldes();
+  const molde = moldes.find((m) => m.id === moldeId);
+  if (!molde) return [];
+
+  const variation =
+    variationId && Array.isArray(molde.variations)
+      ? molde.variations.find((v) => v.id === variationId)
+      : null;
+
+  return [
+    {
+      moldeId: molde.id,
+      moldeTitle: molde.title,
+      moldeImage: molde.image || "",
+      variationId: variation?.id || "",
+      variationLabel: getVariationDisplayLabel(variation),
+      selectedOptions: variation?.selectedOptions || {},
+      unitAmount: session.amount_total || 0,
+      files: getEffectiveFiles(molde, variation),
+    },
+  ];
+}
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -22,40 +64,115 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: "Sessão não encontrada" });
     }
 
-    const isPaid =
-      session.payment_status === "paid" || session.status === "complete";
+    const isPaid = session.payment_status === "paid";
+    const customerEmail = session.customer_details?.email || "";
+    const customerName = session.customer_details?.name || "Costureira";
+    const orderId = session.metadata?.orderId || "";
+    const origin = getSiteOrigin();
 
-    const moldeId = session.metadata?.moldeId;
-    const variationId = session.metadata?.variationId;
+    if (isDatabaseConfigured()) {
+      const fallbackItems = await buildFallbackItemsFromSession(session);
+      let orderData = null;
 
-    let molde = null;
-    let variation = null;
+      if (isPaid) {
+        orderData = await markOrderPaid({
+          stripeSessionId: session.id,
+          orderId,
+          customerEmail,
+          customerName,
+          paymentIntent:
+            typeof session.payment_intent === "string"
+              ? session.payment_intent
+              : "",
+          amountTotal: session.amount_total || 0,
+          fallbackItems,
+        });
 
-    if (moldeId) {
-      const moldes = await getMoldes();
-      molde = moldes.find((m) => m.id === moldeId);
-      if (molde && variationId && Array.isArray(molde.variations)) {
-        variation = molde.variations.find((v) => v.id === variationId);
+        // Autentica a compradora automaticamente na Área da Aluna
+        if (orderData?.customer) {
+          setCustomerSessionCookie(res, orderData.customer);
+        }
+
+        // Envia e-mail de confirmação apenas uma vez
+        if (
+          customerEmail &&
+          orderData?.order &&
+          !orderData.alreadyEmailSent
+        ) {
+          const claimed = await markOrderEmailSent(orderData.order.id);
+          if (claimed) {
+            sendOrderConfirmationEmail({
+              to: customerEmail,
+              customerName,
+              orderId: orderData.order.id,
+              items: orderData.items || [],
+              portalUrl: `${origin}/minha-conta`,
+            }).catch((err) =>
+              console.error("Erro ao enviar e-mail de confirmação:", err)
+            );
+          }
+        }
       }
+
+      const items = (orderData?.items || []).map((it) => {
+        const files = Array.isArray(it.files) ? it.files : [];
+        return {
+          id: it.id,
+          moldeId: it.molde_id,
+          moldeTitle: it.molde_title,
+          moldeImage: it.molde_image,
+          variationLabel: it.variation_label,
+          selectedOptions: it.selected_options || {},
+          unitAmount: it.unit_amount,
+          files: files.map((f, idx) => ({
+            label: f.label || `Arquivo #${idx + 1}`,
+            type: f.type || "a4",
+            downloadUrl: `/api/customer/download?itemId=${encodeURIComponent(
+              it.id
+            )}&fileIndex=${idx}&session_id=${encodeURIComponent(session.id)}`,
+          })),
+        };
+      });
+
+      const firstTitle =
+        items[0]?.moldeTitle || session.metadata?.moldeTitle || "Molde Digital";
+
+      return res.status(200).json({
+        paid: isPaid,
+        status: session.payment_status,
+        orderId: orderData?.order?.id || orderId || "",
+        accountCreated: Boolean(orderData?.customer),
+        customerName,
+        customerEmail,
+        productTitle:
+          items.length > 1
+            ? `${items.length} Moldes Digitais`
+            : items[0]?.variationLabel
+            ? `${firstTitle} (${items[0].variationLabel})`
+            : firstTitle,
+        downloadUrl: items[0]?.files?.[0]?.downloadUrl || "",
+        items,
+        amountTotal: session.amount_total ? session.amount_total / 100 : 0,
+      });
     }
 
-    // Identificar arquivo PDF para download
+    // Fallback legado sem Neon configurado
+    const fallbackItems = await buildFallbackItemsFromSession(session);
+    const first = fallbackItems[0];
     const rawPdf =
-      variation?.pdfFile ||
-      molde?.pdfFile ||
+      first?.files?.[0]?.url ||
       session.metadata?.pdfFile ||
       "/downloads/lista-de-materiais-basicos-grazyela-couto.pdf";
+    const productTitle = first
+      ? `${first.moldeTitle}${
+          first.variationLabel ? ` (${first.variationLabel})` : ""
+        }`
+      : session.metadata?.moldeTitle || "Molde Digital";
 
-    const productTitle =
-      variation && molde
-        ? `${molde.title} (${variation.name})`
-        : molde?.title || session.metadata?.moldeTitle || "Molde Digital";
-
-    // Disparar e-mail com o molde via Resend se o pagamento estiver aprovado
-    if (isPaid && session.customer_details?.email) {
+    if (isPaid && customerEmail) {
       sendMoldeEmail({
-        to: session.customer_details.email,
-        customerName: session.customer_details?.name || "Costureira",
+        to: customerEmail,
+        customerName,
         productTitle,
         downloadUrl: rawPdf,
       }).catch((emailErr) => {
@@ -66,10 +183,26 @@ export default async function handler(req, res) {
     return res.status(200).json({
       paid: isPaid,
       status: session.payment_status,
-      customerName: session.customer_details?.name || "Costureira",
-      customerEmail: session.customer_details?.email || "",
+      accountCreated: false,
+      customerName,
+      customerEmail,
       productTitle,
       downloadUrl: rawPdf,
+      items: first
+        ? [
+            {
+              id: "legacy-1",
+              moldeId: first.moldeId,
+              moldeTitle: first.moldeTitle,
+              variationLabel: first.variationLabel,
+              files: first.files.map((f) => ({
+                label: f.label,
+                type: f.type,
+                downloadUrl: f.url,
+              })),
+            },
+          ]
+        : [],
       amountTotal: session.amount_total ? session.amount_total / 100 : 0,
     });
   } catch (err) {

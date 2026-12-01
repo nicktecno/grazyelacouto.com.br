@@ -4,6 +4,29 @@ import {
   saveMoldes,
   slugify,
 } from "../../../lib/moldesStorage";
+import { normalizeFilesArray } from "../../../lib/moldeUtils";
+
+function cleanOptionGroups(rawGroups) {
+  if (!Array.isArray(rawGroups)) return [];
+  return rawGroups
+    .map((g, idx) => {
+      const name = String(g?.name || "").trim();
+      const rawValues = Array.isArray(g?.values)
+        ? g.values
+        : typeof g?.valuesText === "string"
+        ? g.valuesText.split(",")
+        : [];
+      const values = rawValues
+        .map((v) => String(v || "").trim())
+        .filter(Boolean);
+      return {
+        id: g?.id || `grp-${idx + 1}`,
+        name,
+        values: Array.from(new Set(values)),
+      };
+    })
+    .filter((g) => g.name && g.values.length > 0);
+}
 
 export default async function handler(req, res) {
   // Verificar autenticação
@@ -11,7 +34,7 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Acesso não autorizado" });
   }
 
-  // 1. GET: Retorna lista de moldes
+  // 1. GET: Retorna lista de moldes (com todos os campos privados para o admin)
   if (req.method === "GET") {
     try {
       const moldes = await getMoldes();
@@ -34,6 +57,12 @@ export default async function handler(req, res) {
         categoryKey,
         sizes,
         image,
+        gallery,
+        technicalDrawing,
+        difficulty,
+        recommendedFabrics,
+        fabricConsumption,
+        easeNotes,
         alt,
         description,
         features,
@@ -41,12 +70,16 @@ export default async function handler(req, res) {
         checkoutType,
         price,
         pdfFile,
+        files,
         hasVariations,
+        optionGroups,
         variations,
       } = body;
 
       if (!title || !title.trim()) {
-        return res.status(400).json({ error: "O título do molde é obrigatório" });
+        return res
+          .status(400)
+          .json({ error: "O título do molde é obrigatório" });
       }
 
       const moldes = await getMoldes();
@@ -61,27 +94,52 @@ export default async function handler(req, res) {
             .filter(Boolean)
         : [];
 
+      const cleanGallery = Array.isArray(gallery)
+        ? gallery.map((u) => String(u || "").trim()).filter(Boolean)
+        : [];
+
       const cleanCheckoutType =
-        checkoutType === "stripe" ? "stripe" : "hotmart";
+        checkoutType === "hotmart" ? "hotmart" : "stripe";
 
       const cleanPrice = price ? String(price).trim() : "";
-      const cleanPdfFile = pdfFile ? String(pdfFile).trim() : "";
+      const cleanRootFiles = normalizeFilesArray({ files, pdfFile });
+      const cleanPdfFile =
+        cleanRootFiles[0]?.url || (pdfFile ? String(pdfFile).trim() : "");
+
+      const normalizedGroups = cleanOptionGroups(optionGroups);
 
       const cleanVariations = Array.isArray(variations)
         ? variations
-            .map((v, idx) => ({
-              id: v.id || `var-${Date.now()}-${idx}`,
-              name: String(v.name || "").trim(),
-              sizes: String(v.sizes || v.name || "").trim(),
-              buyUrl: String(v.buyUrl || buyUrl || "").trim(),
-              price: v.price ? String(v.price).trim() : cleanPrice,
-              badge: v.badge ? String(v.badge).trim() : "",
-              pdfFile: v.pdfFile ? String(v.pdfFile).trim() : cleanPdfFile,
-              checkoutType:
-                v.checkoutType === "stripe"
-                  ? "stripe"
-                  : cleanCheckoutType,
-            }))
+            .map((v, idx) => {
+              const varFiles = normalizeFilesArray(v);
+              const selectedOptions =
+                v.selectedOptions && typeof v.selectedOptions === "object"
+                  ? Object.fromEntries(
+                      Object.entries(v.selectedOptions)
+                        .map(([k, val]) => [
+                          String(k).trim(),
+                          String(val || "").trim(),
+                        ])
+                        .filter(([k, val]) => k && val)
+                    )
+                  : {};
+
+              return {
+                id: v.id || `var-${Date.now()}-${idx}`,
+                name: String(v.name || "").trim(),
+                sizes: String(v.sizes || v.name || "").trim(),
+                selectedOptions,
+                buyUrl: String(v.buyUrl || buyUrl || "").trim(),
+                price: v.price ? String(v.price).trim() : cleanPrice,
+                badge: v.badge ? String(v.badge).trim() : "",
+                files: varFiles,
+                pdfFile: varFiles[0]?.url || (v.pdfFile ? String(v.pdfFile).trim() : cleanPdfFile),
+                checkoutType:
+                  v.checkoutType === "hotmart"
+                    ? "hotmart"
+                    : cleanCheckoutType,
+              };
+            })
             .filter((v) => v.name)
         : [];
 
@@ -99,6 +157,12 @@ export default async function handler(req, res) {
         image:
           (image && image.trim()) ||
           "/images/bio/molde_blusa_simples.webp",
+        gallery: cleanGallery,
+        technicalDrawing: String(technicalDrawing || "").trim(),
+        difficulty: String(difficulty || "").trim(),
+        recommendedFabrics: String(recommendedFabrics || "").trim(),
+        fabricConsumption: String(fabricConsumption || "").trim(),
+        easeNotes: String(easeNotes || "").trim(),
         alt:
           (alt && alt.trim()) ||
           `Molde Digital ${title.trim()} — Grazyela Couto`,
@@ -109,18 +173,19 @@ export default async function handler(req, res) {
             : [
                 "Grade completa pronta para imprimir",
                 "Arquivo PDF com gabarito e margens inclusas",
-                "Acesso imediato no e-mail logo após confirmação",
+                "Acesso imediato na Área da Aluna e no e-mail",
               ],
         buyUrl: (buyUrl || "").trim(),
         checkoutType: cleanCheckoutType,
         price: cleanPrice,
         pdfFile: cleanPdfFile,
+        files: cleanRootFiles,
         hasVariations: Boolean(hasVariations && cleanVariations.length > 0),
+        optionGroups: hasVariations ? normalizedGroups : [],
         variations: cleanVariations,
         updatedAt: new Date().toISOString(),
       };
 
-      // Se já existe, atualiza na mesma posição; se não, adiciona no topo
       const existingIndex = moldes.findIndex((m) => m.id === id);
       let updatedMoldes = [];
 
@@ -136,11 +201,12 @@ export default async function handler(req, res) {
 
       await saveMoldes(updatedMoldes);
 
-      // Tentar revalidação instantânea da página /moldes (Next.js ISR)
+      // Revalidação instantânea da vitrine e da página individual do molde
       try {
         await res.revalidate("/moldes");
+        await res.revalidate(`/moldes/${id}`);
       } catch (revErr) {
-        // Em dev ou se ISR não puder ser chamado diretamente, ignora silenciosamente
+        // Ignora silenciosamente em dev
       }
 
       return res.status(200).json({
@@ -199,6 +265,7 @@ export default async function handler(req, res) {
 
       try {
         await res.revalidate("/moldes");
+        await res.revalidate(`/moldes/${id}`);
       } catch (e) {}
 
       return res

@@ -2,6 +2,9 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import * as S from "./style";
+import FilesListEditor from "./FilesListEditor";
+import OrdersPanel from "./OrdersPanel";
+import { normalizeFilesArray } from "../../lib/moldeUtils";
 
 const PRESET_CATEGORIES = [
   "Blazers",
@@ -34,16 +37,26 @@ const INITIAL_FORM = {
   checkoutType: "stripe", // 'stripe' | 'hotmart'
   price: "37.00",
   pdfFile: "",
+  files: [
+    { id: "file-1", type: "a4", label: "Molde PDF (A4)", url: "", key: "", filename: "" },
+  ],
   buyUrl: "",
   image: "/images/bio/molde_blusa_simples.webp",
+  gallery: [],
+  technicalDrawing: "",
+  difficulty: "Intermediário",
+  recommendedFabrics: "",
+  fabricConsumption: "",
+  easeNotes: "",
   alt: "",
   description: "",
   features: [
     "Grade completa do tamanho 38 ao 54",
     "Arquivo PDF pronto para imprimir em folha A4 com gabarito",
-    "Acesso imediato no e-mail logo após a confirmação",
+    "Acesso imediato na Área da Aluna e no e-mail logo após a confirmação",
   ],
   hasVariations: false,
+  optionGroups: [],
   variations: [],
 };
 
@@ -65,6 +78,9 @@ export default function AdminMoldes() {
 
   const [imageTab, setImageTab] = useState("upload"); // 'upload' | 'url' | 'preset'
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingExtraImage, setUploadingExtraImage] = useState(false);
+  const [uploadingTechDrawing, setUploadingTechDrawing] = useState(false);
+  const [activeAdminTab, setActiveAdminTab] = useState("catalog"); // 'catalog' | 'orders'
   const fileInputRef = useRef(null);
   const pdfInputRef = useRef(null);
   const [uploadingPdf, setUploadingPdf] = useState(false);
@@ -155,7 +171,12 @@ export default function AdminMoldes() {
     setFormData({
       ...INITIAL_FORM,
       id: "",
+      files: [
+        { id: "file-1", type: "a4", label: "Molde PDF (A4)", url: "", key: "", filename: "" },
+      ],
+      gallery: [],
       features: [...INITIAL_FORM.features],
+      optionGroups: [],
       variations: [],
     });
     setIsEditing(false);
@@ -165,6 +186,7 @@ export default function AdminMoldes() {
   // Abrir Modal para editar
   const handleOpenEdit = (molde) => {
     const isCustomCat = !PRESET_CATEGORIES.includes(molde.category);
+    const rootFiles = normalizeFilesArray(molde);
     setFormData({
       id: molde.id || "",
       title: molde.title || "",
@@ -174,8 +196,18 @@ export default function AdminMoldes() {
       checkoutType: molde.checkoutType || "stripe",
       price: molde.price || "37.00",
       pdfFile: molde.pdfFile || "",
+      files:
+        rootFiles.length > 0
+          ? rootFiles
+          : [{ id: "file-1", type: "a4", label: "Molde PDF (A4)", url: "", key: "", filename: "" }],
       buyUrl: molde.buyUrl || "",
       image: molde.image || "/images/bio/molde_blusa_simples.webp",
+      gallery: Array.isArray(molde.gallery) ? [...molde.gallery] : [],
+      technicalDrawing: molde.technicalDrawing || "",
+      difficulty: molde.difficulty || "Intermediário",
+      recommendedFabrics: molde.recommendedFabrics || "",
+      fabricConsumption: molde.fabricConsumption || "",
+      easeNotes: molde.easeNotes || "",
       alt: molde.alt || "",
       description: molde.description || "",
       features:
@@ -187,12 +219,27 @@ export default function AdminMoldes() {
           Array.isArray(molde.variations) &&
           molde.variations.length > 0
       ),
+      optionGroups: Array.isArray(molde.optionGroups)
+        ? molde.optionGroups.map((g, idx) => ({
+            id: g.id || `grp-${idx + 1}`,
+            name: g.name || "",
+            valuesText: Array.isArray(g.values) ? g.values.join(", ") : "",
+          }))
+        : [],
       variations:
         Array.isArray(molde.variations) && molde.variations.length > 0
-          ? JSON.parse(JSON.stringify(molde.variations)).map((v) => ({
-              ...v,
-              pdfFile: v.pdfFile || "",
-            }))
+          ? JSON.parse(JSON.stringify(molde.variations)).map((v) => {
+              const vFiles = normalizeFilesArray(v);
+              return {
+                ...v,
+                pdfFile: v.pdfFile || "",
+                files:
+                  vFiles.length > 0
+                    ? vFiles
+                    : [{ id: "file-1", type: "a4", label: "Molde PDF (A4)", url: "", key: "", filename: "" }],
+                selectedOptions: v.selectedOptions || {},
+              };
+            })
           : [],
     });
     setIsEditing(true);
@@ -201,6 +248,7 @@ export default function AdminMoldes() {
 
   // Duplicar produto
   const handleDuplicate = (molde) => {
+    const rootFiles = normalizeFilesArray(molde);
     setFormData({
       id: "",
       title: `${molde.title} (Cópia)`,
@@ -214,16 +262,41 @@ export default function AdminMoldes() {
       checkoutType: molde.checkoutType || "stripe",
       price: molde.price || "37.00",
       pdfFile: molde.pdfFile || "",
+      files:
+        rootFiles.length > 0
+          ? rootFiles
+          : [{ id: "file-1", type: "a4", label: "Molde PDF (A4)", url: "", key: "", filename: "" }],
       buyUrl: molde.buyUrl || "",
       image: molde.image || "",
+      gallery: Array.isArray(molde.gallery) ? [...molde.gallery] : [],
+      technicalDrawing: molde.technicalDrawing || "",
+      difficulty: molde.difficulty || "Intermediário",
+      recommendedFabrics: molde.recommendedFabrics || "",
+      fabricConsumption: molde.fabricConsumption || "",
+      easeNotes: molde.easeNotes || "",
       alt: molde.alt ? `${molde.alt} (Cópia)` : "",
       description: molde.description || "",
       features: [...(molde.features || [])],
       hasVariations: Boolean(molde.hasVariations),
-      variations: JSON.parse(JSON.stringify(molde.variations || [])).map((v) => ({
-        ...v,
-        pdfFile: v.pdfFile || "",
-      })),
+      optionGroups: Array.isArray(molde.optionGroups)
+        ? molde.optionGroups.map((g, idx) => ({
+            id: g.id || `grp-${idx + 1}`,
+            name: g.name || "",
+            valuesText: Array.isArray(g.values) ? g.values.join(", ") : "",
+          }))
+        : [],
+      variations: JSON.parse(JSON.stringify(molde.variations || [])).map((v) => {
+        const vFiles = normalizeFilesArray(v);
+        return {
+          ...v,
+          pdfFile: v.pdfFile || "",
+          files:
+            vFiles.length > 0
+              ? vFiles
+              : [{ id: "file-1", type: "a4", label: "Molde PDF (A4)", url: "", key: "", filename: "" }],
+          selectedOptions: v.selectedOptions || {},
+        };
+      }),
     });
     setIsEditing(false);
     setIsModalOpen(true);
@@ -410,6 +483,198 @@ export default function AdminMoldes() {
     reader.readAsDataURL(file);
   };
 
+  // Upload de Foto Extra para a Galeria
+  const handleExtraImageUpload = (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadingExtraImage(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: reader.result, filename: file.name }),
+        });
+        const data = await res.json();
+        if (res.ok && data.url) {
+          setFormData((prev) => ({
+            ...prev,
+            gallery: [...(prev.gallery || []), data.url],
+          }));
+          showToast("Foto adicionada à galeria!");
+        } else {
+          showToast(data.error || "Erro ao enviar foto", "error");
+        }
+      } catch {
+        showToast("Falha ao enviar foto", "error");
+      } finally {
+        setUploadingExtraImage(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Upload de Desenho Técnico
+  const handleTechDrawingUpload = (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadingTechDrawing(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: reader.result, filename: file.name }),
+        });
+        const data = await res.json();
+        if (res.ok && data.url) {
+          setFormData((prev) => ({ ...prev, technicalDrawing: data.url }));
+          showToast("Desenho técnico enviado com sucesso!");
+        } else {
+          showToast(data.error || "Erro ao enviar desenho técnico", "error");
+        }
+      } catch {
+        showToast("Falha ao enviar desenho técnico", "error");
+      } finally {
+        setUploadingTechDrawing(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Grupos de Personalização Livre (ex: Tamanho, Estatura/Altura, Versão...)
+  const handleAddOptionGroup = () => {
+    setFormData((prev) => ({
+      ...prev,
+      optionGroups: [
+        ...(prev.optionGroups || []),
+        {
+          id: `grp-${Date.now()}-${(prev.optionGroups || []).length + 1}`,
+          name: (prev.optionGroups || []).length === 0 ? "Tamanho" : "Estatura / Altura",
+          valuesText:
+            (prev.optionGroups || []).length === 0
+              ? "38, 40, 42, 44, Grade Completa"
+              : "156-160 cm, 162-166 cm, 168-172 cm",
+        },
+      ],
+    }));
+  };
+
+  const handleUpdateOptionGroup = (idx, field, value) => {
+    setFormData((prev) => {
+      const next = [...(prev.optionGroups || [])];
+      next[idx] = { ...next[idx], [field]: value };
+      return { ...prev, optionGroups: next };
+    });
+  };
+
+  const handleRemoveOptionGroup = (idx) => {
+    setFormData((prev) => ({
+      ...prev,
+      optionGroups: (prev.optionGroups || []).filter((_, i) => i !== idx),
+    }));
+  };
+
+  const handleGenerateCombinations = () => {
+    const cleanGroups = (formData.optionGroups || [])
+      .map((g) => ({
+        name: String(g.name || "").trim(),
+        values: String(g.valuesText || "")
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean),
+      }))
+      .filter((g) => g.name && g.values.length > 0);
+
+    if (cleanGroups.length === 0) {
+      showToast(
+        "Preencha pelo menos um grupo de opção e seus valores separados por vírgula.",
+        "error"
+      );
+      return;
+    }
+
+    // Produto cartesiano das opções selecionadas
+    let combos = [{}];
+    for (const grp of cleanGroups) {
+      const nextCombos = [];
+      for (const existing of combos) {
+        for (const val of grp.values) {
+          nextCombos.push({ ...existing, [grp.name]: val });
+        }
+      }
+      combos = nextCombos;
+    }
+
+    if (combos.length > 80) {
+      showToast(
+        `Essa combinação geraria ${combos.length} variações. Reduza os valores para no máximo 80 por molde.`,
+        "error"
+      );
+      return;
+    }
+
+    setFormData((prev) => {
+      const existingVars = prev.variations || [];
+      const generated = combos.map((optMap, idx) => {
+        const label = Object.entries(optMap)
+          .map(([k, v]) => `${k}: ${v}`)
+          .join(" · ");
+
+        const match = existingVars.find((v) => {
+          if (v.selectedOptions && Object.keys(v.selectedOptions).length > 0) {
+            return Object.entries(optMap).every(
+              ([k, val]) =>
+                String(v.selectedOptions[k] || "").toLowerCase() ===
+                String(val).toLowerCase()
+            );
+          }
+          return String(v.name || "").toLowerCase() === label.toLowerCase();
+        });
+
+        if (match) {
+          return {
+            ...match,
+            name: label,
+            sizes: optMap.Tamanho || optMap.tamanho || label,
+            selectedOptions: optMap,
+          };
+        }
+
+        return {
+          id: `var-${Date.now()}-${idx + 1}`,
+          name: label,
+          sizes: optMap.Tamanho || optMap.tamanho || label,
+          selectedOptions: optMap,
+          buyUrl: prev.buyUrl || "",
+          pdfFile: "",
+          files: [
+            {
+              id: "file-1",
+              type: "a4",
+              label: "Molde PDF (A4)",
+              url: "",
+              key: "",
+              filename: "",
+            },
+          ],
+          price: prev.price || "",
+          badge: "",
+        };
+      });
+
+      return { ...prev, variations: generated };
+    });
+
+    showToast(`${combos.length} combinações geradas! Agora suba os PDFs de cada uma.`);
+  };
+
   // Gerenciamento de Variações
   const handleAddVariation = () => {
     setFormData((prev) => ({
@@ -420,8 +685,19 @@ export default function AdminMoldes() {
           id: `var-${Date.now()}-${prev.variations.length + 1}`,
           name: "",
           sizes: "",
+          selectedOptions: {},
           buyUrl: prev.buyUrl || "",
           pdfFile: "",
+          files: [
+            {
+              id: "file-1",
+              type: "a4",
+              label: "Molde PDF (A4)",
+              url: "",
+              key: "",
+              filename: "",
+            },
+          ],
           price: prev.price || "",
           badge: "",
         },
@@ -505,10 +781,10 @@ export default function AdminMoldes() {
         }
         if (
           formData.checkoutType === "stripe" &&
-          !(v.pdfFile || "").trim()
+          normalizeFilesArray(v).length === 0
         ) {
           showToast(
-            `Envie o arquivo PDF da variação "${v.name}" antes de salvar.`,
+            `Envie pelo menos um arquivo (PDF ou ZIP) para a variação "${v.name}" antes de salvar.`,
             "error"
           );
           return;
@@ -698,6 +974,59 @@ export default function AdminMoldes() {
 
       {/* ── MAIN ── */}
       <S.Main>
+        {/* ABAS PRINCIPAIS DO ADMIN */}
+        <div
+          style={{
+            display: "flex",
+            gap: "0.6rem",
+            marginBottom: "1.25rem",
+            flexWrap: "wrap",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setActiveAdminTab("catalog")}
+            style={{
+              padding: "0.65rem 1.2rem",
+              borderRadius: "999px",
+              border:
+                activeAdminTab === "catalog"
+                  ? "1px solid #8f1a20"
+                  : "1px solid #dfd6c9",
+              background: activeAdminTab === "catalog" ? "#8f1a20" : "#ffffff",
+              color: activeAdminTab === "catalog" ? "#ffffff" : "#4a4035",
+              fontWeight: 700,
+              fontSize: "0.88rem",
+              cursor: "pointer",
+            }}
+          >
+            📐 Catálogo de Moldes ({stats.total})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveAdminTab("orders")}
+            style={{
+              padding: "0.65rem 1.2rem",
+              borderRadius: "999px",
+              border:
+                activeAdminTab === "orders"
+                  ? "1px solid #8f1a20"
+                  : "1px solid #dfd6c9",
+              background: activeAdminTab === "orders" ? "#8f1a20" : "#ffffff",
+              color: activeAdminTab === "orders" ? "#ffffff" : "#4a4035",
+              fontWeight: 700,
+              fontSize: "0.88rem",
+              cursor: "pointer",
+            }}
+          >
+            🧾 Pedidos & Área da Aluna
+          </button>
+        </div>
+
+        {activeAdminTab === "orders" ? (
+          <OrdersPanel moldes={moldes} onToast={showToast} />
+        ) : (
+          <>
         {/* STATS */}
         <S.StatsBar>
           <div className="statCard">
@@ -902,6 +1231,8 @@ export default function AdminMoldes() {
             })}
           </S.ProductGrid>
         )}
+          </>
+        )}
       </S.Main>
 
       {/* ── MODAL DE CRIAR / EDITAR ── */}
@@ -1061,44 +1392,21 @@ export default function AdminMoldes() {
                 {formData.checkoutType === "stripe" && !formData.hasVariations && (
                   <S.FormGroup>
                     <label>
-                      Arquivo PDF do Molde (Para Download após o Pagamento)
+                      Arquivos Digitais do Molde (PDF A4, Plotter, Apostila ou ZIP)
                     </label>
-                    <div style={{ display: "flex", gap: "0.5rem" }}>
-                      <input
-                        type="text"
-                        placeholder="URL ou caminho do arquivo PDF (ex: /uploads/... ou /downloads/...)"
-                        value={formData.pdfFile}
-                        onChange={(e) =>
-                          setFormData({ ...formData, pdfFile: e.target.value })
-                        }
-                      />
-                      <button
-                        type="button"
-                        onClick={() => pdfInputRef.current?.click()}
-                        disabled={uploadingPdf}
-                        style={{
-                          padding: "0.75rem 1rem",
-                          background: "#ffffff",
-                          border: "1px solid #c4a46a",
-                          color: "#7a5d2e",
-                          borderRadius: "6px",
-                          fontWeight: "700",
-                          cursor: uploadingPdf ? "not-allowed" : "pointer",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {uploadingPdf ? "Enviando..." : "📁 Subir PDF"}
-                      </button>
-                      <input
-                        ref={pdfInputRef}
-                        type="file"
-                        accept=".pdf,application/pdf"
-                        style={{ display: "none" }}
-                        onChange={handlePdfUpload}
-                      />
-                    </div>
+                    <FilesListEditor
+                      files={formData.files}
+                      onChange={(nextFiles) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          files: nextFiles,
+                          pdfFile: nextFiles[0]?.url || prev.pdfFile,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
                     <span className="hint">
-                      O cliente receberá acesso a esse PDF imediatamente após o pagamento ser confirmado pela Stripe.
+                      Os arquivos ficam protegidos no Cloudflare R2 e só são liberados na Área da Aluna após o pagamento confirmado.
                     </span>
                   </S.FormGroup>
                 )}
@@ -1116,10 +1424,11 @@ export default function AdminMoldes() {
                       lineHeight: 1.45,
                     }}
                   >
-                    <strong>📄 PDF individual por variação ativado:</strong>{" "}
-                    envie o arquivo PDF específico de cada variação na seção{" "}
-                    <strong>Variações do Produto</strong> abaixo. A aluna
-                    receberá exatamente o PDF da variação que comprar.
+                    <strong>📄 Arquivos individuais por variação ativados:</strong>{" "}
+                    envie os arquivos (PDF A4, Plotter, Apostila ou ZIP) de cada
+                    variação na seção <strong>Variações do Produto</strong>{" "}
+                    abaixo. A aluna receberá exatamente os arquivos da opção que
+                    comprar.
                   </div>
                 )}
 
@@ -1262,6 +1571,228 @@ export default function AdminMoldes() {
                   </S.ImageUploadBox>
                 </S.FormGroup>
 
+                {/* 3.1 GALERIA EXTRA & DESENHO TÉCNICO (PÁGINA INDIVIDUAL) */}
+                <div
+                  style={{
+                    background: "#faf8f5",
+                    border: "1px solid #e7ded4",
+                    borderRadius: "8px",
+                    padding: "1rem",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.9rem",
+                  }}
+                >
+                  <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "#1a1715" }}>
+                    🖼️ Fotos Extras da Galeria & Desenho Técnico (Opcional)
+                  </div>
+
+                  <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", alignItems: "center" }}>
+                    <label
+                      style={{
+                        padding: "0.55rem 0.9rem",
+                        background: "#ffffff",
+                        border: "1px solid #c4a46a",
+                        color: "#7a5d2e",
+                        borderRadius: "6px",
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                        cursor: uploadingExtraImage ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {uploadingExtraImage
+                        ? "Enviando foto..."
+                        : "+ Adicionar Foto na Galeria"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingExtraImage}
+                        style={{ display: "none" }}
+                        onChange={handleExtraImageUpload}
+                      />
+                    </label>
+
+                    <label
+                      style={{
+                        padding: "0.55rem 0.9rem",
+                        background: formData.technicalDrawing ? "#f0fdf4" : "#ffffff",
+                        border: formData.technicalDrawing
+                          ? "1px solid #86efac"
+                          : "1px solid #c4a46a",
+                        color: formData.technicalDrawing ? "#166534" : "#7a5d2e",
+                        borderRadius: "6px",
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                        cursor: uploadingTechDrawing ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {uploadingTechDrawing
+                        ? "Enviando desenho..."
+                        : formData.technicalDrawing
+                        ? "✅ Trocar Desenho Técnico"
+                        : "📐 Subir Desenho Técnico"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingTechDrawing}
+                        style={{ display: "none" }}
+                        onChange={handleTechDrawingUpload}
+                      />
+                    </label>
+
+                    {formData.technicalDrawing && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            technicalDrawing: "",
+                          }))
+                        }
+                        style={{
+                          background: "transparent",
+                          border: "none",
+                          color: "#9e3d36",
+                          fontSize: "0.78rem",
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Remover desenho técnico
+                      </button>
+                    )}
+                  </div>
+
+                  {Array.isArray(formData.gallery) && formData.gallery.length > 0 && (
+                    <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                      {formData.gallery.map((gUrl, gIdx) => (
+                        <div
+                          key={`${gUrl}-${gIdx}`}
+                          style={{
+                            position: "relative",
+                            width: "58px",
+                            height: "58px",
+                            borderRadius: "6px",
+                            overflow: "hidden",
+                            border: "1px solid #d9cfc2",
+                          }}
+                        >
+                          <img
+                            src={gUrl}
+                            alt={`Galeria ${gIdx + 1}`}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                gallery: prev.gallery.filter((_, i) => i !== gIdx),
+                              }))
+                            }
+                            style={{
+                              position: "absolute",
+                              top: "2px",
+                              right: "2px",
+                              width: "18px",
+                              height: "18px",
+                              borderRadius: "50%",
+                              border: "none",
+                              background: "rgba(0,0,0,0.7)",
+                              color: "#ffffff",
+                              fontSize: "0.65rem",
+                              cursor: "pointer",
+                            }}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* 3.2 FICHA TÉCNICA DO MOLDE (ESTILO BOUTIQUE) */}
+                <div
+                  style={{
+                    background: "#faf8f5",
+                    border: "1px solid #e7ded4",
+                    borderRadius: "8px",
+                    padding: "1rem",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.85rem",
+                  }}
+                >
+                  <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "#1a1715" }}>
+                    📋 Ficha Técnica (Exibida na Página Individual do Molde)
+                  </div>
+
+                  <S.FormRow>
+                    <S.FormGroup>
+                      <label htmlFor="molde-difficulty">Nível de Dificuldade</label>
+                      <select
+                        id="molde-difficulty"
+                        value={formData.difficulty || "Intermediário"}
+                        onChange={(e) =>
+                          setFormData({ ...formData, difficulty: e.target.value })
+                        }
+                      >
+                        <option value="Iniciante">Iniciante</option>
+                        <option value="Intermediário">Intermediário</option>
+                        <option value="Avançado">Avançado / Alfaiataria</option>
+                      </select>
+                    </S.FormGroup>
+
+                    <S.FormGroup>
+                      <label htmlFor="molde-fabrics">Tecidos Recomendados</label>
+                      <input
+                        id="molde-fabrics"
+                        type="text"
+                        placeholder="Ex: Linho, crepe, tricoline, viscose (120–200 g/m²)"
+                        value={formData.recommendedFabrics || ""}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            recommendedFabrics: e.target.value,
+                          })
+                        }
+                      />
+                    </S.FormGroup>
+                  </S.FormRow>
+
+                  <S.FormRow>
+                    <S.FormGroup>
+                      <label htmlFor="molde-consumption">Consumo de Tecido</label>
+                      <textarea
+                        id="molde-consumption"
+                        rows={2}
+                        placeholder="Ex: Tam 38–42: 1,60 m · Tam 44–48: 1,90 m · Tam 50–54: 2,20 m (largura 1,40 m)"
+                        value={formData.fabricConsumption || ""}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            fabricConsumption: e.target.value,
+                          })
+                        }
+                      />
+                    </S.FormGroup>
+
+                    <S.FormGroup>
+                      <label htmlFor="molde-ease">Folgas de Vestibilidade</label>
+                      <textarea
+                        id="molde-ease"
+                        rows={2}
+                        placeholder="Ex: Busto +8 cm · Cintura +10 cm · Quadril +8 cm (modelagem levemente solta)"
+                        value={formData.easeNotes || ""}
+                        onChange={(e) =>
+                          setFormData({ ...formData, easeNotes: e.target.value })
+                        }
+                      />
+                    </S.FormGroup>
+                  </S.FormRow>
+                </div>
+
                 {/* 4. SEÇÃO DE VARIAÇÕES (SE FOR DO MESMO PRODUTO) */}
                 <S.VariationsContainer>
                   <div className="toggleRow">
@@ -1290,8 +1821,12 @@ export default function AdminMoldes() {
                                       id: `var-${Date.now()}-1`,
                                       name: "Tamanho 38",
                                       sizes: "Tamanho 38",
+                                      selectedOptions: {},
                                       buyUrl: prev.buyUrl || "",
                                       pdfFile: "",
+                                      files: [
+                                        { id: "file-1", type: "a4", label: "Molde PDF (A4)", url: "", key: "", filename: "" },
+                                      ],
                                       price: prev.price || "",
                                       badge: "",
                                     },
@@ -1299,8 +1834,12 @@ export default function AdminMoldes() {
                                       id: `var-${Date.now()}-2`,
                                       name: "Tamanho 40",
                                       sizes: "Tamanho 40",
+                                      selectedOptions: {},
                                       buyUrl: prev.buyUrl || "",
                                       pdfFile: "",
+                                      files: [
+                                        { id: "file-1", type: "a4", label: "Molde PDF (A4)", url: "", key: "", filename: "" },
+                                      ],
                                       price: prev.price || "",
                                       badge: "",
                                     },
@@ -1315,6 +1854,114 @@ export default function AdminMoldes() {
 
                   {formData.hasVariations && (
                     <>
+                      {/* CONSTRUTOR DE PERSONALIZAÇÃO LIVRE (GRUPOS DE OPÇÕES) */}
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          border: "1px dashed #c4a46a",
+                          borderRadius: "8px",
+                          padding: "0.95rem 1rem",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "0.7rem",
+                        }}
+                      >
+                        <div>
+                          <strong style={{ fontSize: "0.86rem", color: "#7a5d2e", display: "block" }}>
+                            ✨ Personalização Livre (Grupos de Opções — ex: Tamanho + Altura)
+                          </strong>
+                          <span style={{ fontSize: "0.78rem", color: "#6b6155" }}>
+                            Crie quantos grupos quiser (ex: <em>Tamanho</em>, <em>Estatura / Altura</em>, <em>Versão</em>) e clique em <strong>Gerar Combinações</strong> para criar automaticamente todas as variações abaixo.
+                          </span>
+                        </div>
+
+                        {(formData.optionGroups || []).map((grp, gIdx) => (
+                          <div
+                            key={grp.id || gIdx}
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "0.8fr 1.6fr auto",
+                              gap: "0.5rem",
+                              alignItems: "center",
+                            }}
+                          >
+                            <input
+                              type="text"
+                              placeholder="Nome (ex: Tamanho)"
+                              value={grp.name || ""}
+                              onChange={(e) =>
+                                handleUpdateOptionGroup(gIdx, "name", e.target.value)
+                              }
+                              style={{ padding: "0.55rem 0.7rem", fontSize: "0.84rem" }}
+                            />
+                            <input
+                              type="text"
+                              placeholder="Opções separadas por vírgula (ex: 38, 40, 42, Grade Completa)"
+                              value={grp.valuesText || ""}
+                              onChange={(e) =>
+                                handleUpdateOptionGroup(gIdx, "valuesText", e.target.value)
+                              }
+                              style={{ padding: "0.55rem 0.7rem", fontSize: "0.84rem" }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveOptionGroup(gIdx)}
+                              title="Remover grupo"
+                              style={{
+                                background: "transparent",
+                                border: "1px solid #e7d4cf",
+                                color: "#9e3d36",
+                                borderRadius: "5px",
+                                width: "32px",
+                                height: "32px",
+                                cursor: "pointer",
+                                fontWeight: 700,
+                              }}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
+
+                        <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
+                          <button
+                            type="button"
+                            onClick={handleAddOptionGroup}
+                            style={{
+                              padding: "0.5rem 0.85rem",
+                              background: "#faf8f5",
+                              border: "1px solid #c4a46a",
+                              color: "#7a5d2e",
+                              borderRadius: "6px",
+                              fontSize: "0.8rem",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            + Criar Grupo de Opção
+                          </button>
+
+                          {(formData.optionGroups || []).length > 0 && (
+                            <button
+                              type="button"
+                              onClick={handleGenerateCombinations}
+                              style={{
+                                padding: "0.5rem 0.95rem",
+                                background: "#8f1a20",
+                                border: "none",
+                                color: "#ffffff",
+                                borderRadius: "6px",
+                                fontSize: "0.8rem",
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                            >
+                              ⚡ Gerar Combinações Automaticamente
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
                       <div className="varList">
                         {formData.variations.map((v, vIdx) => (
                           <div key={v.id || vIdx} className="varItem">
@@ -1371,92 +2018,28 @@ export default function AdminMoldes() {
                               <div className="varFieldFull">
                                 <S.FormGroup>
                                   <label>
-                                    Arquivo PDF desta Variação{" "}
+                                    Arquivos Digitais desta Variação (PDF A4, Plotter, Apostila ou ZIP){" "}
                                     <span className="req">*</span>
                                   </label>
-                                  <div
-                                    style={{
-                                      display: "flex",
-                                      gap: "0.5rem",
-                                      alignItems: "center",
+                                  <FilesListEditor
+                                    compact
+                                    files={v.files}
+                                    onChange={(nextFiles) => {
+                                      setFormData((prev) => {
+                                        const list = [...prev.variations];
+                                        list[vIdx] = {
+                                          ...list[vIdx],
+                                          files: nextFiles,
+                                          pdfFile:
+                                            nextFiles[0]?.url ||
+                                            list[vIdx].pdfFile ||
+                                            "",
+                                        };
+                                        return { ...prev, variations: list };
+                                      });
                                     }}
-                                  >
-                                    <input
-                                      type="text"
-                                      placeholder="Suba o PDF desta variação ou cole a URL..."
-                                      value={v.pdfFile || ""}
-                                      onChange={(e) =>
-                                        handleUpdateVariation(
-                                          vIdx,
-                                          "pdfFile",
-                                          e.target.value
-                                        )
-                                      }
-                                      required
-                                    />
-                                    <label
-                                      style={{
-                                        padding: "0.7rem 0.95rem",
-                                        background: v.pdfFile
-                                          ? "#f0fdf4"
-                                          : "#ffffff",
-                                        border: v.pdfFile
-                                          ? "1px solid #86efac"
-                                          : "1px solid #c4a46a",
-                                        color: v.pdfFile
-                                          ? "#166534"
-                                          : "#7a5d2e",
-                                        borderRadius: "6px",
-                                        fontWeight: "700",
-                                        fontSize: "0.85rem",
-                                        cursor:
-                                          uploadingVarPdfIndex === vIdx
-                                            ? "not-allowed"
-                                            : "pointer",
-                                        whiteSpace: "nowrap",
-                                        flexShrink: 0,
-                                        margin: 0,
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        gap: "0.3rem",
-                                      }}
-                                    >
-                                      {uploadingVarPdfIndex === vIdx
-                                        ? "Enviando..."
-                                        : v.pdfFile
-                                        ? "✅ Trocar PDF"
-                                        : "📁 Subir PDF"}
-                                      <input
-                                        type="file"
-                                        accept=".pdf,application/pdf"
-                                        disabled={uploadingVarPdfIndex === vIdx}
-                                        style={{ display: "none" }}
-                                        onChange={(e) =>
-                                          handleVariationPdfUpload(vIdx, e)
-                                        }
-                                      />
-                                    </label>
-                                  </div>
-                                  {v.pdfFile && (
-                                    <span
-                                      className="hint"
-                                      style={{ color: "#166534" }}
-                                    >
-                                      ✓ PDF anexado para esta variação.{" "}
-                                      <a
-                                        href={v.pdfFile}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        style={{
-                                          color: "#8f1a20",
-                                          fontWeight: 600,
-                                          textDecoration: "underline",
-                                        }}
-                                      >
-                                        Visualizar PDF
-                                      </a>
-                                    </span>
-                                  )}
+                                    onToast={showToast}
+                                  />
                                 </S.FormGroup>
                               </div>
                             ) : (
