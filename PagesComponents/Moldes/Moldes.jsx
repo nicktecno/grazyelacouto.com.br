@@ -90,11 +90,19 @@ const MOLDES_DATA = [
 const FAQ_ITEMS = [
   {
     q: "Como recebo o molde após a compra?",
-    a: "O envio é 100% digital e imediato! Assim que o pagamento for confirmado pela plataforma da Hotmart, você recebe no seu e-mail os dados de acesso e o link para download de todos os arquivos em PDF.",
+    a: "O envio é 100% digital e imediato! Assim que o pagamento for confirmado, o botão para baixar o arquivo PDF é liberado na hora na tela de confirmação e também enviamos o link de download diretamente para o seu e-mail.",
+  },
+  {
+    q: "Quais formas de pagamento são aceitas?",
+    a: "A compra é feita diretamente pelo nosso site em ambiente criptografado e seguro (processado pela Stripe), aceitando cartão de crédito, boleto bancário e demais formas habilitadas no checkout.",
+  },
+  {
+    q: "Como funcionam os moldes com variações de tamanho?",
+    a: "Nos modelos que possuem opções separadas (como tamanhos individuais ou grade completa), basta selecionar a variação desejada no card do produto antes de clicar em comprar. Você receberá exatamente o arquivo PDF correspondente à opção escolhida.",
   },
   {
     q: "Consigo imprimir em qualquer impressora de casa?",
-    a: "Sim! Os moldes são diagramados especialmente para folhas comuns no formato A4. Basta imprimir em escala 100% (sem ajuste de página) e juntar as folhas pelas linhas-guia numeradas. Você também recebe a versão em arquivo para Plotter caso prefira imprimir em gráfica.",
+    a: "Sim! Os moldes em PDF são diagramados especialmente para folhas comuns no formato A4. Basta imprimir em escala 100% (ou 'Tamanho Real', sem ajustar à página) e unir as folhas seguindo as linhas-guia numeradas.",
   },
   {
     q: "Como conferir se a impressão saiu no tamanho correto?",
@@ -105,8 +113,8 @@ const FAQ_ITEMS = [
     a: "Sim, os moldes são desenvolvidos com margens de costura adequadas para cada tipo de acabamento, facilitando o corte direto e garantindo precisão milimétrica.",
   },
   {
-    q: "Qual a garantia da minha compra?",
-    a: "Você conta com garantia incondicional de 7 dias protegida pela plataforma da Hotmart.",
+    q: "Não encontrei o e-mail ou preciso de ajuda, o que faço?",
+    a: "Confira primeiro sua caixa de spam ou aba de promoções. Caso precise de reenvio do PDF ou tenha qualquer dúvida sobre a compra ou montagem, basta responder ao e-mail de confirmação ou falar diretamente com a nossa equipe pelo WhatsApp. Sua compra também conta com garantia de 7 dias.",
   },
 ];
 
@@ -368,7 +376,7 @@ export default function MoldesPage({ initialMoldes }) {
             </div>
             <div className="trustItem">
               <span className="icon">🔒</span>
-              <span>Pagamento Seguro Hotmart</span>
+              <span>Pagamento 100% Seguro</span>
             </div>
           </S.TrustBar>
         </S.HeroInner>
@@ -569,17 +577,17 @@ export default function MoldesPage({ initialMoldes }) {
               <span className="stepNum">01</span>
               <h3>Compra Segura</h3>
               <p>
-                Escolha seu molde e finalize com segurança na Hotmart com cartão,
-                Pix ou boleto.
+                Escolha seu molde (ou o tamanho desejado) e finalize o pagamento
+                com total segurança direto pelo site.
               </p>
             </div>
 
             <div className="stepCard">
               <span className="stepNum">02</span>
-              <h3>Receba no E-mail</h3>
+              <h3>Baixe na Hora e no E-mail</h3>
               <p>
-                Em segundos, você recebe o link de download do arquivo PDF em
-                alta definição.
+                Assim que o pagamento é confirmado, o download do PDF em alta
+                definição libera na tela e chega no seu e-mail.
               </p>
             </div>
 
