@@ -651,25 +651,25 @@ export const ModalBackdrop = styled.div`
   inset: 0;
   background: rgba(16, 14, 12, 0.65);
   backdrop-filter: blur(4px);
-  z-index: 100;
+  z-index: 2000;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 1.5rem 1rem;
+  padding: 2rem 1rem;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 
   ${customMedia.lessThan("mobile")`
-    padding: 0.75rem 0.5rem;
+    padding: 1rem 0.75rem;
   `}
 `;
 
 export const ModalDialog = styled.div`
   background: #ffffff;
   width: 100%;
-  max-width: 760px;
-  max-height: calc(100vh - 3rem);
-  max-height: calc(100dvh - 3rem);
+  max-width: 660px;
+  max-height: 80vh;
+  max-height: 80dvh;
   margin: auto;
   border-radius: 12px;
   border: 1px solid #e7ded4;
@@ -681,13 +681,13 @@ export const ModalDialog = styled.div`
   position: relative;
 
   ${customMedia.lessThan("mobile")`
-    max-height: calc(100dvh - 1.5rem);
+    max-height: 85dvh;
     border-radius: 10px;
   `}
 `;
 
 export const ModalHeader = styled.div`
-  padding: 1.25rem 1.75rem;
+  padding: 1rem 1.5rem;
   border-bottom: 1px solid #f0ebe4;
   background: #ffffff;
   display: flex;
@@ -699,7 +699,7 @@ export const ModalHeader = styled.div`
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.15rem;
     font-weight: 700;
     color: #1a1715;
     line-height: 1.3;
@@ -708,11 +708,11 @@ export const ModalHeader = styled.div`
   .btnClose {
     background: transparent;
     border: none;
-    font-size: 1.4rem;
+    font-size: 1.3rem;
     line-height: 1;
     color: #887d72;
     cursor: pointer;
-    padding: 0.35rem 0.5rem;
+    padding: 0.3rem 0.45rem;
     border-radius: 4px;
     display: inline-flex;
     align-items: center;
@@ -726,32 +726,32 @@ export const ModalHeader = styled.div`
   }
 
   ${customMedia.lessThan("mobile")`
-    padding: 1rem 1.25rem;
+    padding: 0.85rem 1.15rem;
 
     h2 {
-      font-size: 1.1rem;
+      font-size: 1.05rem;
     }
   `}
 `;
 
 export const ModalBody = styled.div`
-  padding: 1.75rem;
+  padding: 1.25rem 1.5rem;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.15rem;
 
   ${customMedia.lessThan("mobile")`
-    padding: 1.25rem 1rem;
-    gap: 1.25rem;
+    padding: 1rem;
+    gap: 1rem;
   `}
 `;
 
 export const ModalFooter = styled.div`
-  padding: 1.15rem 1.75rem;
+  padding: 0.9rem 1.5rem;
   border-top: 1px solid #f0ebe4;
   background: #faf8f5;
   display: flex;
@@ -1225,7 +1225,7 @@ export const ToastBanner = styled.div`
   gap: 0.65rem;
   font-size: 0.9rem;
   font-weight: 500;
-  z-index: 150;
+  z-index: 2100;
   animation: ${fadeIn} 0.25s ease-out;
 
   &.success {
