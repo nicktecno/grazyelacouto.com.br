@@ -384,9 +384,9 @@ export default function MoldesSucessoPage() {
               <span style={{ fontSize: "2.5rem" }}>⏳</span>
               <h1>Pagamento em Processamento</h1>
               <p className="subtitle">
-                Se você pagou via Boleto ou Pix agendado, a confirmação pode
-                levar alguns instantes. Assim que aprovado pela Stripe, seus
-                moldes serão liberados automaticamente na sua{" "}
+                A confirmação do Pix pode levar alguns instantes. Assim que
+                aprovado pela Stripe, seus moldes serão liberados
+                automaticamente na sua{" "}
                 <strong>Área da Aluna</strong> e enviados para o seu e-mail.
               </p>
               <Link

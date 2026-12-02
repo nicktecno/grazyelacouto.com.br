@@ -100,7 +100,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Quais formas de pagamento são aceitas?",
-    a: "A compra é feita diretamente pelo nosso site em ambiente criptografado e seguro (processado pela Stripe), aceitando cartão de crédito, boleto bancário e demais formas habilitadas no checkout.",
+    a: "A compra é feita diretamente pelo nosso site em ambiente criptografado e seguro, processado pela Stripe, aceitando Pix e cartão de crédito.",
   },
   {
     q: "Como funcionam os moldes com variações de tamanho?",
