@@ -66,8 +66,7 @@ export const GalleryColumn = styled.div`
   .mainStage {
     position: relative;
     width: 100%;
-    aspect-ratio: 4 / 5;
-    background: #ffffff;
+    background: #fdfbf7;
     border: 1px solid #e7dfd4;
     border-radius: 14px;
     overflow: hidden;
@@ -78,14 +77,16 @@ export const GalleryColumn = styled.div`
 
     img {
       width: 100%;
-      height: 100%;
-      object-fit: cover;
+      height: auto;
+      max-height: 76vh;
+      object-fit: contain;
+      object-position: center;
+      display: block;
     }
 
-    &.technical img {
-      object-fit: contain;
-      padding: 1.25rem;
+    &.technical {
       background: #ffffff;
+      padding: 1.25rem;
     }
 
     .stageTag {
@@ -111,25 +112,28 @@ export const GalleryColumn = styled.div`
 
     button.thumbBtn {
       position: relative;
-      width: 78px;
-      height: 92px;
-      padding: 0;
+      width: 84px;
+      height: 84px;
+      padding: 3px;
       border-radius: 8px;
       overflow: hidden;
       border: 2px solid #e5dcd0;
-      background: #ffffff;
+      background: #fdfbf7;
       cursor: pointer;
       transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
 
       img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
+        object-position: center;
       }
 
-      &.technical img {
-        object-fit: contain;
-        padding: 4px;
+      &.technical {
+        background: #ffffff;
       }
 
       .thumbCaption {

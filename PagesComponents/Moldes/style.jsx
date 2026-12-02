@@ -215,19 +215,22 @@ export const CardMedia = styled.div`
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  background: #f7f3ee;
+  background: #fdfbf7;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
   img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     object-position: center;
     transition: transform 0.6s ease;
   }
 
   ${ProductCard}:hover & img {
-    transform: scale(1.05);
+    transform: scale(1.03);
   }
 `;
 
