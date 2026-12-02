@@ -75,6 +75,37 @@ export default async function handler(req, res) {
       });
     }
 
+    let embeddedFile = null;
+    if (!targetFile.key && targetFile.url?.startsWith("data:")) {
+      const match = targetFile.url.match(
+        /^data:([^;,]+);base64,([A-Za-z0-9+/]+={0,2})$/
+      );
+      if (!match) {
+        console.error("Arquivo digital incorporado inválido:", item.id);
+        return res.status(500).json({ error: "Arquivo digital inválido." });
+      }
+
+      const buffer = Buffer.from(match[2], "base64");
+      if (buffer.toString("base64") !== match[2]) {
+        console.error("Arquivo digital incorporado inválido:", item.id);
+        return res.status(500).json({ error: "Arquivo digital inválido." });
+      }
+
+      const mimeType = match[1].toLowerCase();
+      const extension = mimeType === "application/pdf" ? ".pdf" :
+        mimeType === "application/zip" || mimeType === "application/x-zip-compressed"
+          ? ".zip" : "";
+      const filename = String(targetFile.filename || `${item.molde_title || "molde"}${extension}`)
+        .split(/[\\/]/).pop()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9._-]+/g, "-")
+        .replace(/^[.-]+/, "")
+        .slice(0, 150) || `molde${extension}`;
+
+      embeddedFile = { buffer, filename, mimeType };
+    }
+
     const r2Key = targetFile.key || extractR2KeyFromUrl(targetFile.url);
     const ip =
       String(req.headers["x-forwarded-for"] || "")
@@ -92,6 +123,19 @@ export default async function handler(req, res) {
       fileKey: r2Key || targetFile.url || "",
       ipAddress: ip,
     }).catch((err) => console.error("Erro ao registrar download_log:", err));
+
+    if (embeddedFile) {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Content-Type", embeddedFile.mimeType === "application/pdf"
+        ? "application/pdf"
+        : "application/octet-stream");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${embeddedFile.filename}"`
+      );
+      res.setHeader("Content-Length", embeddedFile.buffer.length);
+      return res.status(200).send(embeddedFile.buffer);
+    }
 
     // Gera URL assinada temporária (5 minutos) no Cloudflare R2
     if (r2Key) {
