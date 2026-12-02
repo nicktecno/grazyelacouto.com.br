@@ -62,49 +62,74 @@ export default function FilesListEditor({
     onChange(safeFiles.filter((_, i) => i !== idx));
   };
 
-  const handleUpload = (idx, e) => {
+  const handleUpload = async (idx, e) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = "";
     if (!file) return;
 
     setUploadingIdx(idx);
-    const reader = new FileReader();
+    try {
+      const authorization = await fetch("/api/admin/digital-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: file.name }),
+      });
+      const upload = await authorization.json();
+      if (!authorization.ok) {
+        throw new Error(upload.error || "Erro ao autorizar o upload.");
+      }
 
-    reader.onload = async () => {
-      try {
+      let saved;
+      if (upload.directUpload) {
+        const result = await fetch(upload.uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": upload.contentType },
+          body: file,
+        });
+        if (!result.ok) {
+          throw new Error("Falha ao enviar arquivo para o R2.");
+        }
+        saved = { url: "", key: upload.key, storage: upload.storage };
+      } else {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("Não foi possível ler o arquivo selecionado."));
+          reader.readAsDataURL(file);
+        });
         const res = await fetch("/api/admin/upload", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            data: reader.result,
+            data: dataUrl,
             filename: file.name,
             scope: "digital",
           }),
         });
         const data = await res.json();
-        if (res.ok && data.url) {
-          updateRow(idx, {
-            url: data.url,
-            key: data.key || "",
-            filename: file.name,
-          });
-          onToast?.(`Arquivo "${file.name}" enviado com sucesso!`);
-        } else {
-          onToast?.(data.error || "Erro ao enviar arquivo", "error");
+        if (!res.ok || !data.url) {
+          throw new Error(data.error || "Erro ao enviar arquivo.");
         }
-      } catch {
-        onToast?.("Falha ao enviar arquivo", "error");
-      } finally {
-        setUploadingIdx(null);
+        saved = data;
       }
-    };
 
-    reader.onerror = () => {
-      onToast?.("Não foi possível ler o arquivo selecionado", "error");
+      updateRow(idx, {
+        url: saved.url || "",
+        key: saved.key || "",
+        storage: saved.storage || "",
+        filename: file.name,
+      });
+      onToast?.(`Arquivo "${file.name}" enviado com sucesso!`);
+    } catch (err) {
+      onToast?.(
+        err.message === "Failed to fetch"
+          ? "Falha ao enviar arquivo. Verifique a conexão e o CORS do R2."
+          : err.message || "Falha ao enviar arquivo.",
+        "error"
+      );
+    } finally {
       setUploadingIdx(null);
-    };
-
-    reader.readAsDataURL(file);
+    }
   };
 
   return (
@@ -184,7 +209,7 @@ export default function FilesListEditor({
                 type="text"
                 placeholder="Suba um PDF ou ZIP ao lado (ou cole a URL)..."
                 value={row.url || ""}
-                onChange={(e) => updateRow(idx, { url: e.target.value })}
+                onChange={(e) => updateRow(idx, { url: e.target.value, key: "", storage: "", filename: "" })}
                 style={{
                   padding: "0.55rem 0.7rem",
                   fontSize: "0.82rem",
@@ -227,9 +252,13 @@ export default function FilesListEditor({
             {hasUploaded && (
               <div style={{ fontSize: "0.75rem", color: "#166534" }}>
                 ✓ Arquivo salvo{row.filename ? `: ${row.filename}` : ""}{" "}
-                {row.url && (
+                {(row.key || row.url) && (
                   <a
-                    href={row.url}
+                    href={
+                      row.key
+                        ? `/api/admin/digital-upload?key=${encodeURIComponent(row.key)}&storage=${encodeURIComponent(row.storage || "")}`
+                        : row.url
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{

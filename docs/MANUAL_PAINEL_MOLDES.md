@@ -98,3 +98,46 @@ No próprio card do produto na tela inicial do painel, você tem os seguintes co
 - **Proporção das Imagens:** O formato ideal para as fotos dos moldes é **quadrado (1:1)**, com resolução recomendada de **500 × 500 pixels** a **800 × 800 pixels**.
 - **Links da Hotmart:** Você pode usar tanto o link de checkout direto (ex: `https://pay.hotmart.com/...`) quanto a página do produto no marketplace (ex: `https://hotmart.com/pt-br/marketplace/produtos/...`).
 - **Revalidação Instantânea:** Toda alteração feita no painel atualiza a vitrine em `/moldes` automaticamente.
+
+## 7. Upload direto dos arquivos digitais para o R2
+
+O upload direto evita transferir PDFs e ZIPs pela Vercel. Antes de ativá-lo:
+
+1. Crie um bucket R2 privado separado do bucket usado por imagens públicas. Configure na Vercel as credenciais do R2, a conexão `DATABASE_URL` e `R2_DIGITAL_BUCKET_NAME` com o nome do novo bucket. Não publique credenciais no repositório.
+2. No bucket privado, em **Settings → CORS Policy**, adicione uma regra para as origens do painel. Preserve quaisquer regras existentes:
+
+   ```json
+   {
+     "AllowedOrigins": [
+       "https://grazyelacouto.com.br",
+       "https://www.grazyelacouto.com.br",
+       "http://localhost:3000"
+     ],
+     "AllowedMethods": ["PUT"],
+     "AllowedHeaders": ["Content-Type"],
+     "MaxAgeSeconds": 3600
+   }
+   ```
+
+3. Configure `R2_DIRECT_UPLOAD_ENABLED=true` nas variáveis de ambiente da Vercel e faça um novo deploy. Sem essa variável, o painel continua usando o upload anterior.
+4. Teste o envio de um PDF e seu download em um pedido de teste. URLs assinadas expiram após cinco minutos. Para manter os arquivos privados, use um bucket sem acesso público direto aos objetos digitais.
+
+O site ainda consulta a Vercel para autenticar e gerar os links temporários; o conteúdo dos arquivos enviados diretamente ao R2 não passa pela Vercel.
+
+Se o painel informar que o molde excede o limite de envio, verifique se as imagens
+ou os arquivos foram incorporados ao formulário. Ative o upload direto e envie
+novamente os PDFs e ZIPs; para imagens, use arquivos menores ou URLs de imagens
+hospedadas. Não feche o formulário antes de substituir os arquivos.
+
+### Migração dos arquivos antigos incorporados
+
+Os pedidos guardam cópias dos arquivos existentes no momento da compra. Alterar apenas o catálogo não atualiza essas cópias. O script abaixo migra os arquivos `data:` no catálogo, nas variações e nos itens dos pedidos; arquivos locais e URLs externas não são alterados.
+
+1. Antes de migrar, publique a versão que reconhece `r2-digital` e configure `R2_DIGITAL_BUCKET_NAME` no ambiente de produção. A versão anterior não consegue baixar arquivos do bucket privado.
+2. Faça um backup do banco Neon e confirme que as credenciais locais apontam para o banco e buckets corretos. Configure `DATABASE_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_BUCKET_NAME` (bucket atual) e `R2_DIGITAL_BUCKET_NAME` (bucket privado) no ambiente local.
+3. Pause alterações no catálogo e novos pedidos durante a migração.
+4. Rode `node scripts/migrate-moldes-r2.cjs` para simular sem alterar dados.
+5. Confira os totais e execute `node scripts/migrate-moldes-r2.cjs --apply`. O script verifica o conteúdo no R2 antes de trocar cada referência e interrompe em caso de conflito ou erro.
+6. Rode novamente a simulação. Confira se não restam arquivos incorporados e teste downloads de pedidos antigos antes de retomar as operações.
+
+O processo pode ser executado novamente após interrupções. Se um registro tiver simultaneamente uma chave R2 e dados incorporados, ele interrompe a migração para revisão manual, sem substituir esse registro.

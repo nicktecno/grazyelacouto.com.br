@@ -5,6 +5,7 @@ import * as S from "./style";
 import FilesListEditor from "./FilesListEditor";
 import OrdersPanel from "./OrdersPanel";
 import { normalizeFilesArray } from "../../lib/moldeUtils";
+import { readAdminSaveResponse } from "../../lib/adminSaveResponse";
 
 const PRESET_CATEGORIES = [
   "Blazers",
@@ -822,8 +823,8 @@ export default function AdminMoldes() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const data = await readAdminSaveResponse(res);
+      if (data.success) {
         showToast(
           isEditing
             ? "Molde atualizado com sucesso!"
@@ -835,7 +836,8 @@ export default function AdminMoldes() {
         showToast(data.error || "Erro ao salvar molde", "error");
       }
     } catch (err) {
-      showToast("Falha de rede ao salvar", "error");
+      console.error("Falha de rede ao salvar molde:", err);
+      showToast("Falha de rede ao salvar. Verifique sua conexão e tente novamente.", "error");
     } finally {
       setSaving(false);
     }
@@ -1400,7 +1402,7 @@ export default function AdminMoldes() {
                         setFormData((prev) => ({
                           ...prev,
                           files: nextFiles,
-                          pdfFile: nextFiles[0]?.url || prev.pdfFile,
+                          pdfFile: nextFiles[0]?.url || "",
                         }))
                       }
                       onToast={showToast}
@@ -2031,9 +2033,7 @@ export default function AdminMoldes() {
                                           ...list[vIdx],
                                           files: nextFiles,
                                           pdfFile:
-                                            nextFiles[0]?.url ||
-                                            list[vIdx].pdfFile ||
-                                            "",
+                                            nextFiles[0]?.url || "",
                                         };
                                         return { ...prev, variations: list };
                                       });

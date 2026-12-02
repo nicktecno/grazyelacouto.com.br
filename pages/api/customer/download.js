@@ -120,7 +120,7 @@ export default async function handler(req, res) {
       orderItemId: item.id,
       fileIndex: idx,
       fileLabel: targetFile.label || "",
-      fileKey: r2Key || targetFile.url || "",
+      fileKey: r2Key || (embeddedFile ? "[arquivo incorporado]" : targetFile.url || ""),
       ipAddress: ip,
     }).catch((err) => console.error("Erro ao registrar download_log:", err));
 
@@ -154,6 +154,7 @@ export default async function handler(req, res) {
       const signedUrl = await getSignedR2DownloadUrl({
         key: r2Key,
         filename: downloadName,
+        storage: targetFile.storage || "",
         expiresInSeconds: 300,
       });
 
@@ -161,6 +162,10 @@ export default async function handler(req, res) {
         res.setHeader("Cache-Control", "no-store");
         return res.redirect(302, signedUrl);
       }
+      console.error("R2 não configurado para download protegido:", item.id);
+      return res.status(503).json({
+        error: "Armazenamento de arquivos não configurado.",
+      });
     }
 
     // Fallback para arquivos locais (/downloads/..., /uploads/...) ou URLs externas
