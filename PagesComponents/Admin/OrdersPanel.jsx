@@ -21,6 +21,16 @@ export default function OrdersPanel({ moldes = [], onToast }) {
   const [configured, setConfigured] = useState(true);
   const [orders, setOrders] = useState([]);
   const [customersCount, setCustomersCount] = useState(0);
+  const [customers, setCustomers] = useState([]);
+  const [customersLoading, setCustomersLoading] = useState(true);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customerToDelete, setCustomerToDelete] = useState(null);
+  const [deleteOptions, setDeleteOptions] = useState({
+    account: true,
+    orders: true,
+    downloadLogs: true,
+  });
+  const [deletingCustomerId, setDeletingCustomerId] = useState(null);
 
   // Form de liberação manual
   const [grantEmail, setGrantEmail] = useState("");
@@ -52,9 +62,27 @@ export default function OrdersPanel({ moldes = [], onToast }) {
     }
   }, [onToast]);
 
+  const loadCustomers = useCallback(async () => {
+    setCustomersLoading(true);
+    try {
+      const res = await fetch("/api/admin/customers");
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Erro ao carregar clientes.");
+      }
+      setCustomers(data.customers || []);
+      setConfigured(data.configured !== false);
+    } catch (err) {
+      onToast?.(err.message || "Falha ao carregar clientes", "error");
+    } finally {
+      setCustomersLoading(false);
+    }
+  }, [onToast]);
+
   useEffect(() => {
     loadOrders();
-  }, [loadOrders]);
+    loadCustomers();
+  }, [loadOrders, loadCustomers]);
 
   useEffect(() => {
     if (!grantMoldeId && moldes.length > 0) {
@@ -127,6 +155,59 @@ export default function OrdersPanel({ moldes = [], onToast }) {
       setGranting(false);
     }
   };
+
+  const openDeleteCustomer = (customer) => {
+    setCustomerToDelete(customer);
+    setDeleteOptions({ account: true, orders: true, downloadLogs: true });
+  };
+
+  const handleDeleteCustomer = async () => {
+    if (!customerToDelete) return;
+
+    const options = {
+      deleteAccount: deleteOptions.account,
+      deleteOrders: deleteOptions.orders,
+      deleteDownloadLogs: deleteOptions.downloadLogs,
+    };
+    if (!Object.values(options).some(Boolean)) {
+      onToast?.("Selecione ao menos um tipo de dado para excluir.", "error");
+      return;
+    }
+
+    setDeletingCustomerId(customerToDelete.id);
+    try {
+      const res = await fetch("/api/admin/customers", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerId: customerToDelete.id,
+          ...options,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        onToast?.(data.error || "Erro ao excluir dados da aluna.", "error");
+        return;
+      }
+
+      onToast?.("Dados selecionados excluídos com sucesso.");
+      setCustomerToDelete(null);
+      await Promise.all([loadOrders(), loadCustomers()]);
+    } catch {
+      onToast?.("Falha de rede ao excluir dados da aluna.", "error");
+    } finally {
+      setDeletingCustomerId(null);
+    }
+  };
+
+  const filteredCustomers = customers.filter((customer) => {
+    const query = customerSearch.trim().toLowerCase();
+    return (
+      !query ||
+      customer.email.toLowerCase().includes(query) ||
+      (customer.name || "").toLowerCase().includes(query)
+    );
+  });
 
   if (!configured && !loading) {
     return (
@@ -489,6 +570,288 @@ export default function OrdersPanel({ moldes = [], onToast }) {
           </div>
         )}
       </div>
+
+      <div
+        style={{
+          background: "#ffffff",
+          border: "1px solid #e7dfd4",
+          borderRadius: "12px",
+          padding: "1.35rem 1.5rem",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "0.75rem",
+            marginBottom: "1rem",
+          }}
+        >
+          <div>
+            <h3 style={{ margin: "0 0 0.25rem", fontSize: "1.05rem" }}>
+              Contas de alunas
+            </h3>
+            <p style={{ margin: 0, color: "#7a7065", fontSize: "0.84rem" }}>
+              Exclua a conta ou escolha quais dados associados remover.
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            <input
+              type="search"
+              aria-label="Buscar aluna por nome ou e-mail"
+              placeholder="Buscar por nome ou e-mail"
+              value={customerSearch}
+              onChange={(e) => setCustomerSearch(e.target.value)}
+              style={{
+                padding: "0.45rem 0.7rem",
+                border: "1px solid #dcd3c7",
+                borderRadius: "6px",
+                fontSize: "0.82rem",
+              }}
+            />
+            <button
+              type="button"
+              onClick={loadCustomers}
+              disabled={customersLoading}
+              style={{
+                padding: "0.4rem 0.85rem",
+                background: "#faf8f5",
+                border: "1px solid #dcd3c7",
+                borderRadius: "6px",
+                fontSize: "0.8rem",
+                fontWeight: 600,
+                cursor: customersLoading ? "wait" : "pointer",
+              }}
+            >
+              ↻ Atualizar
+            </button>
+          </div>
+        </div>
+
+        {customersLoading ? (
+          <p style={{ color: "#7a7065", fontSize: "0.9rem" }}>
+            Carregando contas...
+          </p>
+        ) : filteredCustomers.length === 0 ? (
+          <p style={{ color: "#7a7065", fontSize: "0.9rem" }}>
+            {customers.length === 0
+              ? "Nenhuma conta de aluna cadastrada."
+              : "Nenhuma aluna encontrada para esta busca."}
+          </p>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+            {filteredCustomers.map((customer) => (
+              <div
+                key={customer.id}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "0.7rem",
+                  padding: "0.8rem 0.95rem",
+                  background: "#fdfcf9",
+                  border: "1px solid #ece3d6",
+                  borderRadius: "8px",
+                }}
+              >
+                <div>
+                  <strong style={{ color: "#1a1715" }}>
+                    {customer.name || "Aluna"}
+                  </strong>
+                  <div style={{ color: "#7a5d2e", fontSize: "0.84rem" }}>
+                    {customer.email}
+                  </div>
+                  <div style={{ color: "#7a7065", fontSize: "0.78rem" }}>
+                    {customer.order_count || 0} pedido(s) · cadastro{" "}
+                    {formatDateTimeBR(customer.created_at)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openDeleteCustomer(customer)}
+                  disabled={Boolean(deletingCustomerId)}
+                  style={{
+                    padding: "0.4rem 0.75rem",
+                    background: "#ffffff",
+                    border: "1px solid #e7b4b4",
+                    color: "#b91c1c",
+                    borderRadius: "6px",
+                    fontSize: "0.78rem",
+                    fontWeight: 700,
+                    cursor: deletingCustomerId ? "wait" : "pointer",
+                  }}
+                >
+                  {deletingCustomerId === customer.id
+                    ? "Excluindo..."
+                    : "Excluir dados"}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {customerToDelete && (
+        <div
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setCustomerToDelete(null);
+            }
+          }}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 100,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+            background: "rgba(26, 23, 21, 0.55)",
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-customer-title"
+            style={{
+              width: "100%",
+              maxWidth: "480px",
+              padding: "1.4rem",
+              background: "#ffffff",
+              borderRadius: "12px",
+              boxShadow: "0 20px 60px rgba(0, 0, 0, 0.2)",
+            }}
+          >
+            <h3
+              id="delete-customer-title"
+              style={{ margin: "0 0 0.45rem", color: "#1a1715" }}
+            >
+              Excluir dados de {customerToDelete.name || customerToDelete.email}
+            </h3>
+            <p
+              style={{
+                margin: "0 0 1rem",
+                color: "#6b6155",
+                fontSize: "0.86rem",
+                lineHeight: 1.5,
+              }}
+            >
+              Marque o que deseja apagar. Todos os itens começam selecionados.
+              A exclusão é permanente; os registros de pagamento na Stripe não
+              são alterados.
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+              <label style={{ display: "flex", gap: "0.6rem", alignItems: "flex-start" }}>
+                <input
+                  type="checkbox"
+                  checked={deleteOptions.account}
+                  disabled={Boolean(deletingCustomerId)}
+                  onChange={(e) =>
+                    setDeleteOptions((current) => ({
+                      ...current,
+                      account: e.target.checked,
+                    }))
+                  }
+                />
+                <span>
+                  <strong>Conta e acesso de login</strong>
+                  <span style={{ display: "block", color: "#7a7065", fontSize: "0.8rem" }}>
+                    Remove o cadastro e códigos de login. Se os pedidos forem mantidos,
+                    serão anonimizados e o acesso será revogado.
+                  </span>
+                </span>
+              </label>
+              <label style={{ display: "flex", gap: "0.6rem", alignItems: "flex-start" }}>
+                <input
+                  type="checkbox"
+                  checked={deleteOptions.orders}
+                  disabled={Boolean(deletingCustomerId)}
+                  onChange={(e) =>
+                    setDeleteOptions((current) => ({
+                      ...current,
+                      orders: e.target.checked,
+                    }))
+                  }
+                />
+                <span>
+                  <strong>Pedidos e arquivos liberados</strong>
+                  <span style={{ display: "block", color: "#7a7065", fontSize: "0.8rem" }}>
+                    Remove os pedidos e os arquivos associados. Os logs desses pedidos
+                    também serão apagados.
+                  </span>
+                </span>
+              </label>
+              <label style={{ display: "flex", gap: "0.6rem", alignItems: "flex-start" }}>
+                <input
+                  type="checkbox"
+                  checked={deleteOptions.downloadLogs}
+                  disabled={Boolean(deletingCustomerId)}
+                  onChange={(e) =>
+                    setDeleteOptions((current) => ({
+                      ...current,
+                      downloadLogs: e.target.checked,
+                    }))
+                  }
+                />
+                <span>
+                  <strong>Histórico de downloads</strong>
+                  <span style={{ display: "block", color: "#7a7065", fontSize: "0.8rem" }}>
+                    Remove os registros de download e endereços IP associados.
+                  </span>
+                </span>
+              </label>
+            </div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "0.6rem",
+                marginTop: "1.3rem",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setCustomerToDelete(null)}
+                disabled={Boolean(deletingCustomerId)}
+                style={{
+                  padding: "0.6rem 0.9rem",
+                  background: "#ffffff",
+                  border: "1px solid #dcd3c7",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteCustomer}
+                disabled={
+                  Boolean(deletingCustomerId) ||
+                  !Object.values(deleteOptions).some(Boolean)
+                }
+                style={{
+                  padding: "0.6rem 0.9rem",
+                  background: "#b91c1c",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "6px",
+                  fontWeight: 700,
+                  cursor: deletingCustomerId ? "wait" : "pointer",
+                }}
+              >
+                {deletingCustomerId === customerToDelete.id
+                  ? "Excluindo..."
+                  : "Excluir selecionados"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

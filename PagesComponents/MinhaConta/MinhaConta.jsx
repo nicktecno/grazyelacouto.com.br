@@ -64,7 +64,25 @@ export default function MinhaConta() {
     }
   }, []);
 
+  const resumePendingDownload = () => {
+    const params = new URLSearchParams(window.location.search);
+    const itemId = params.get("downloadItemId");
+    if (!itemId) return;
+
+    const fileIndex = params.get("downloadFileIndex") || "0";
+    window.location.assign(
+      `/api/customer/download?itemId=${encodeURIComponent(
+        itemId
+      )}&fileIndex=${encodeURIComponent(fileIndex)}`
+    );
+  };
+
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("downloadItemId")) {
+      setAuthSuccess("Entre na sua conta para continuar o download.");
+    }
+
     fetch("/api/customer/auth")
       .then((res) => res.json())
       .then((data) => {
@@ -121,6 +139,7 @@ export default function MinhaConta() {
         setCustomer(data.customer);
         setProfileName(data.customer?.name || "");
         loadLibrary();
+        resumePendingDownload();
       } else {
         setAuthError(data.error || "Código inválido.");
       }
@@ -146,6 +165,7 @@ export default function MinhaConta() {
         setCustomer(data.customer);
         setProfileName(data.customer?.name || "");
         loadLibrary();
+        resumePendingDownload();
       } else {
         setAuthError(data.error || "E-mail ou senha inválidos.");
       }

@@ -28,11 +28,14 @@ export default async function handler(req, res) {
 
   try {
     const customer = await getAuthenticatedCustomer(req);
-
     if (!customer && !sessionId) {
-      return res.status(401).json({
-        error: "Faça login na sua conta para baixar este molde.",
+      const params = new URLSearchParams({
+        downloadItemId: itemId,
+        downloadFileIndex:
+          typeof fileIndex === "string" ? fileIndex : "0",
       });
+      res.setHeader("Cache-Control", "no-store");
+      return res.redirect(302, `/minha-conta?${params.toString()}`);
     }
 
     const item = await getOrderItemForCustomer({
