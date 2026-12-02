@@ -62,6 +62,36 @@ export default function OrdersPanel({ moldes = [], onToast }) {
     }
   }, [moldes, grantMoldeId]);
 
+  const [refundingId, setRefundingId] = useState(null);
+
+  const handleRefund = async (ord) => {
+    const isManual = ord.status === "granted";
+    const msg = isManual
+      ? `Revogar o acesso de ${ord.customer_email} a este pedido?`
+      : `Estornar ${formatBRLFromCents(ord.amount_total)} para ${ord.customer_email}?\n\nO valor será devolvido na Stripe e o acesso aos moldes será removido da Área da Aluna. Esta ação não pode ser desfeita.`;
+    if (!window.confirm(msg)) return;
+
+    setRefundingId(ord.id);
+    try {
+      const res = await fetch("/api/admin/refund", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: ord.id }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        onToast?.(data.message || "Estorno realizado!");
+        loadOrders();
+      } else {
+        onToast?.(data.error || "Erro ao estornar", "error");
+      }
+    } catch {
+      onToast?.("Falha de rede ao estornar", "error");
+    } finally {
+      setRefundingId(null);
+    }
+  };
+
   const handleGrant = async (e) => {
     e.preventDefault();
     if (!grantEmail.trim() || !grantMoldeId) return;
@@ -388,18 +418,57 @@ export default function OrdersPanel({ moldes = [], onToast }) {
                     </span>
                     <span
                       style={{
-                        background: ord.status === "granted" ? "#eff6ff" : "#f0fdf4",
-                        color: ord.status === "granted" ? "#1d4ed8" : "#166534",
+                        background:
+                          ord.status === "refunded"
+                            ? "#fef2f2"
+                            : ord.status === "granted"
+                            ? "#eff6ff"
+                            : "#f0fdf4",
+                        color:
+                          ord.status === "refunded"
+                            ? "#b91c1c"
+                            : ord.status === "granted"
+                            ? "#1d4ed8"
+                            : "#166534",
                         padding: "0.2rem 0.55rem",
                         borderRadius: "999px",
                         fontSize: "0.74rem",
                         fontWeight: 700,
                       }}
                     >
-                      {ord.status === "granted"
+                      {ord.status === "refunded"
+                        ? `Estornado${
+                            ord.refund_amount > 0
+                              ? ` · ${formatBRLFromCents(ord.refund_amount)}`
+                              : ""
+                          }`
+                        : ord.status === "granted"
                         ? "Manual"
                         : formatBRLFromCents(ord.amount_total)}
                     </span>
+                    {ord.status !== "refunded" && (
+                      <button
+                        type="button"
+                        onClick={() => handleRefund(ord)}
+                        disabled={refundingId === ord.id}
+                        style={{
+                          padding: "0.25rem 0.65rem",
+                          background: "#ffffff",
+                          border: "1px solid #e7b4b4",
+                          color: "#b91c1c",
+                          borderRadius: "6px",
+                          fontSize: "0.74rem",
+                          fontWeight: 700,
+                          cursor: refundingId === ord.id ? "wait" : "pointer",
+                        }}
+                      >
+                        {refundingId === ord.id
+                          ? "Processando..."
+                          : ord.status === "granted"
+                          ? "Revogar acesso"
+                          : "↩ Estornar"}
+                      </button>
+                    )}
                   </div>
                 </div>
 

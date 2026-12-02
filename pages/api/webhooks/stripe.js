@@ -8,6 +8,7 @@ import {
   isDatabaseConfigured,
   markOrderEmailSent,
   markOrderPaid,
+  markOrderRefunded,
 } from "../../../lib/db";
 import {
   getEffectiveFiles,
@@ -84,6 +85,25 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error("Erro na validação do webhook da Stripe:", err.message);
     return res.status(400).send(`Webhook Error: ${err.message}`);
+  }
+
+  // Estorno feito direto no painel da Stripe: sincroniza e revoga o acesso
+  if (event.type === "charge.refunded" && isDatabaseConfigured()) {
+    const charge = event.data.object;
+    const fullyRefunded =
+      charge.refunded || (charge.amount_refunded || 0) >= (charge.amount || 1);
+    if (fullyRefunded && charge.payment_intent) {
+      try {
+        await markOrderRefunded({
+          paymentIntent: charge.payment_intent,
+          amount: charge.amount_refunded || 0,
+          reason: "Estorno realizado na Stripe",
+        });
+      } catch (err) {
+        console.error("Erro ao sincronizar estorno:", err);
+      }
+    }
+    return res.status(200).json({ received: true });
   }
 
   const isCompletedEvent =
