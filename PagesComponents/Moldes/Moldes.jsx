@@ -223,7 +223,7 @@ function MoldeCardItem({ molde }) {
           <S.VariationSelector>
             <div className="varHeader">
               <span className="varLabel">
-                {hasOptionGroups ? "Personalizável (tamanhos / opções):" : "Variações disponíveis:"}
+                {hasOptionGroups ? "Medidas / opções disponíveis:" : "Variações disponíveis:"}
               </span>
               {currentPrice && (
                 <span className="varPriceTag">
@@ -274,7 +274,7 @@ function MoldeCardItem({ molde }) {
             <>
               {hasOptionGroups ? (
                 <Link href={detailHref} className="btnBuy" style={{ textDecoration: "none" }}>
-                  Escolher Medidas & Personalizar ({formatPriceDisplay(currentPrice, "R$ 37,00")}) →
+                  Escolher Medidas ({formatPriceDisplay(currentPrice, "R$ 37,00")}) →
                 </Link>
               ) : (
                 <button
