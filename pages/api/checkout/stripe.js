@@ -121,7 +121,6 @@ export default async function handler(req, res) {
     const sessionPayload = {
       mode: "payment",
       locale: "pt-BR",
-      payment_method_types: ["card", "pix"],
       line_items: lineItems,
       customer_creation: "always",
       metadata: {
