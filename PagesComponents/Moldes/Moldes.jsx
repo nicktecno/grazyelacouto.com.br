@@ -7,7 +7,9 @@ import {
   formatPriceDisplay,
   getVariationDisplayLabel,
   parsePriceToCents,
+  resolveGradeAndSizePurchase,
 } from "../../lib/moldeUtils";
+import GradeSizeSelector from "./GradeSizeSelector";
 
 import thumbBlazerRusso from "../../public/images/bio/molde_blazer_russo.webp";
 import thumbCamisa from "../../public/images/bio/molde_camisa_classica.webp";
@@ -137,8 +139,15 @@ function MoldeCardItem({ molde }) {
 
   const [selectedVarIndex, setSelectedVarIndex] = useState(0);
   const [loadingCheckout, setLoadingCheckout] = useState(false);
+  const [cardGradeVar, setCardGradeVar] = useState(null);
 
-  const currentVar = hasVars ? molde.variations[selectedVarIndex] : null;
+  const gradeSizeCatalog = hasVars ? resolveGradeAndSizePurchase(molde) : null;
+
+  const currentVar = hasVars
+    ? gradeSizeCatalog
+      ? cardGradeVar || gradeSizeCatalog.gradeVariation
+      : molde.variations[selectedVarIndex]
+    : null;
   const currentBuyUrl = currentVar?.buyUrl || molde.buyUrl;
   const currentSizes = currentVar?.sizes || currentVar?.name || molde.sizes;
   const currentPrice = currentVar?.price || molde.price;
@@ -219,7 +228,17 @@ function MoldeCardItem({ molde }) {
         </h2>
         <p className="desc">{molde.description}</p>
 
-        {hasVars && (
+        {hasVars && gradeSizeCatalog && (
+          <GradeSizeSelector
+            compact
+            catalog={gradeSizeCatalog}
+            molde={molde}
+            onSelectVariation={setCardGradeVar}
+            initialVariation={cardGradeVar}
+          />
+        )}
+
+        {hasVars && !gradeSizeCatalog && (
           <S.VariationSelector>
             <div className="varHeader">
               <span className="varLabel">
@@ -272,7 +291,7 @@ function MoldeCardItem({ molde }) {
         <div className="actionArea">
           {isStripe ? (
             <>
-              {hasOptionGroups ? (
+              {hasOptionGroups && !gradeSizeCatalog ? (
                 <Link href={detailHref} className="btnBuy" style={{ textDecoration: "none" }}>
                   Escolher Medidas ({formatPriceDisplay(currentPrice, "R$ 37,00")}) →
                 </Link>
@@ -287,7 +306,7 @@ function MoldeCardItem({ molde }) {
                     cursor: "pointer",
                   }}
                 >
-                  🛒 Adicionar ao Carrinho ({formatPriceDisplay(currentPrice, "R$ 37,00")})
+                  Adicionar ao carrinho · {formatPriceDisplay(currentPrice, "R$ 37,00")}
                 </button>
               )}
 
@@ -307,7 +326,7 @@ function MoldeCardItem({ molde }) {
                     textDecoration: "none",
                   }}
                 >
-                  📐 Ver Ficha & Detalhes
+                  Ver ficha do molde
                 </Link>
                 {!hasOptionGroups && (
                   <button
@@ -326,7 +345,7 @@ function MoldeCardItem({ molde }) {
                       cursor: loadingCheckout ? "wait" : "pointer",
                     }}
                   >
-                    {loadingCheckout ? "Abrindo..." : "⚡ Comprar Agora"}
+                    {loadingCheckout ? "Abrindo…" : "Comprar agora"}
                   </button>
                 )}
               </div>
@@ -344,26 +363,9 @@ function MoldeCardItem({ molde }) {
             </a>
           )}
 
-          <span className="formatNote">
-            {isStripe
-              ? "Download Imediato · Acesso Permanente na Área da Aluna"
-              : "Download em PDF · Acesso Vitalício na Hotmart"}
-          </span>
-          <a
-            href="#tabela-de-medidas"
-            style={{
-              textAlign: "center",
-              fontSize: "0.82rem",
-              color: "#6b5d50",
-              textDecoration: "underline",
-              fontFamily: "var(--atelier-ui)",
-              fontWeight: "600",
-              marginTop: "0.35rem",
-              cursor: "pointer",
-            }}
-          >
-            Consultar tabela de medidas (cm) 📏
-          </a>
+          <Link href="#tabela-de-medidas" className="cardFooterLink">
+            Tabela de medidas do ateliê
+          </Link>
         </div>
       </S.CardBody>
     </S.ProductCard>
@@ -443,50 +445,40 @@ export default function MoldesPage({ initialMoldes }) {
       {/* ── 1. HERO ── */}
       <S.Hero>
         <S.HeroInner>
-          <span className="badge">📐 Moldes Digitais Prontos em PDF</span>
+          <p className="eyebrow">Ateliê Grazyela Couto</p>
           <h1>
             Loja de Moldes de <em>Alta Costura</em>
           </h1>
+          <div className="heroRule" aria-hidden="true" />
           <p>
-            Modelagens profissionais testadas e aprovadas pela professora{" "}
-            <strong>Grazyela Couto</strong>. Baixe em PDF, imprima em casa em
-            folhas A4 e costure peças com caimento impecável de ateliê.
+            Modelagens testadas em ateliê, com a assinatura de{" "}
+            <strong>Grazyela Couto</strong>. Escolha a grade completa ou o
+            tamanho avulso e receba o PDF na sua área da aluna.
           </p>
-
-          <S.TrustBar>
-            <div className="trustItem">
-              <span className="icon">⚡</span>
-              <span>Acesso Imediato no E-mail</span>
-            </div>
-            <div className="trustItem">
-              <span className="icon">🖨️</span>
-              <span>Pronto para Impressão A4</span>
-            </div>
-            <div className="trustItem">
-              <span className="icon">📏</span>
-              <span>Margens e Escala Testadas</span>
-            </div>
-            <div className="trustItem">
-              <span className="icon">🔒</span>
-              <span>Pagamento 100% Seguro</span>
-            </div>
-          </S.TrustBar>
         </S.HeroInner>
       </S.Hero>
 
-      {/* ── 2. FILTROS POR CATEGORIA (DINÂMICOS) ── */}
-      <S.FilterSection>
-        {categories.map((cat) => (
-          <S.FilterBtn
-            key={cat.key}
-            type="button"
-            $active={selectedCategory === cat.key}
-            onClick={() => setSelectedCategory(cat.key)}
-          >
-            {cat.label}
-          </S.FilterBtn>
-        ))}
-      </S.FilterSection>
+      <S.CatalogHeader>
+        <span className="catalogMeta">
+          {filteredMoldes.length}{" "}
+          {filteredMoldes.length === 1 ? "modelagem" : "modelagens"}
+          {selectedCategory !== "todos"
+            ? ` · ${categories.find((c) => c.key === selectedCategory)?.label || ""}`
+            : ""}
+        </span>
+        <S.FilterSection>
+          {categories.map((cat) => (
+            <S.FilterBtn
+              key={cat.key}
+              type="button"
+              $active={selectedCategory === cat.key}
+              onClick={() => setSelectedCategory(cat.key)}
+            >
+              {cat.label}
+            </S.FilterBtn>
+          ))}
+        </S.FilterSection>
+      </S.CatalogHeader>
 
       {/* ── 3. VITRINE DE PRODUTOS ── */}
       <S.ProductsSection>

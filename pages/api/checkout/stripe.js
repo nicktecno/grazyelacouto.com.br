@@ -25,8 +25,8 @@ export default async function handler(req, res) {
       Array.isArray(body.items) && body.items.length > 0
         ? body.items
         : body.moldeId
-        ? [{ moldeId: body.moldeId, variationId: body.variationId || "" }]
-        : [];
+          ? [{ moldeId: body.moldeId, variationId: body.variationId || "" }]
+          : [];
 
     if (requestedItems.length === 0) {
       return res

@@ -4,7 +4,10 @@ import {
   saveMoldes,
   slugify,
 } from "../../../lib/moldesStorage";
-import { normalizeFilesArray } from "../../../lib/moldeUtils";
+import {
+  normalizeFilesArray,
+  resolveGradeAndSizePurchase,
+} from "../../../lib/moldeUtils";
 
 function cleanOptionGroups(rawGroups) {
   if (!Array.isArray(rawGroups)) return [];
@@ -74,6 +77,7 @@ export default async function handler(req, res) {
         hasVariations,
         optionGroups,
         variations,
+        variationUi,
       } = body;
 
       if (!title || !title.trim()) {
@@ -148,6 +152,20 @@ export default async function handler(req, res) {
         ? slugify(categoryKey)
         : slugify(cleanCategory);
 
+      const hasVarFlag = Boolean(hasVariations && cleanVariations.length > 0);
+      let resolvedVariationUi = "";
+      if (variationUi === "default") {
+        resolvedVariationUi = "default";
+      } else if (
+        resolveGradeAndSizePurchase({
+          hasVariations: hasVarFlag,
+          variations: cleanVariations,
+          sizes: sizes || "",
+        })
+      ) {
+        resolvedVariationUi = "grade_and_sizes";
+      }
+
       const moldeData = {
         id,
         title: title.trim(),
@@ -183,6 +201,7 @@ export default async function handler(req, res) {
         hasVariations: Boolean(hasVariations && cleanVariations.length > 0),
         optionGroups: hasVariations ? normalizedGroups : [],
         variations: cleanVariations,
+        variationUi: resolvedVariationUi,
         updatedAt: new Date().toISOString(),
       };
 

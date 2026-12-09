@@ -6,7 +6,9 @@ import {
   getVariationDisplayLabel,
   matchVariationByOptions,
   parsePriceToCents,
+  resolveGradeAndSizePurchase,
 } from "../../lib/moldeUtils";
+import GradeSizeSelector from "./GradeSizeSelector";
 import * as S from "./detailStyle";
 
 export default function MoldeDetalhe({ molde }) {
@@ -76,13 +78,35 @@ export default function MoldeDetalhe({ molde }) {
   const [activeSpecTab, setActiveSpecTab] = useState("desc");
   const [buyingNow, setBuyingNow] = useState(false);
 
+  const gradeSizeCatalog = useMemo(
+    () => resolveGradeAndSizePurchase(molde),
+    [molde]
+  );
+
+  const [gradeSizeVariation, setGradeSizeVariation] = useState(null);
+
   const activeVariation = useMemo(() => {
     if (!hasVariations) return null;
+    if (gradeSizeCatalog) {
+      return (
+        gradeSizeVariation ||
+        gradeSizeCatalog.gradeVariation ||
+        null
+      );
+    }
     if (optionGroups.length > 0) {
       return matchVariationByOptions(molde, selectedOptions);
     }
     return molde.variations[selectedVarIdx] || molde.variations[0] || null;
-  }, [hasVariations, optionGroups, molde, selectedOptions, selectedVarIdx]);
+  }, [
+    hasVariations,
+    gradeSizeCatalog,
+    gradeSizeVariation,
+    optionGroups,
+    molde,
+    selectedOptions,
+    selectedVarIdx,
+  ]);
 
   const isStripe =
     (activeVariation?.checkoutType || molde.checkoutType || "stripe") ===
@@ -222,12 +246,36 @@ export default function MoldeDetalhe({ molde }) {
               </span>
             </div>
 
+            {(molde.sizes || gradeSizeCatalog) && (
+              <S.SpecQuickGrid>
+                <div>
+                  <span className="label">Grade</span>
+                  <span className="value">
+                    {gradeSizeCatalog?.gradeSubtitle || molde.sizes}
+                  </span>
+                </div>
+                <div>
+                  <span className="label">Entrega</span>
+                  <span className="value">PDF digital · área da aluna</span>
+                </div>
+              </S.SpecQuickGrid>
+            )}
+
             {molde.description && (
               <p className="shortDesc">{molde.description}</p>
             )}
 
+            {gradeSizeCatalog && (
+              <GradeSizeSelector
+                catalog={gradeSizeCatalog}
+                molde={molde}
+                onSelectVariation={setGradeSizeVariation}
+                initialVariation={gradeSizeVariation}
+              />
+            )}
+
             {/* SELETORES DE PERSONALIZAÇÃO LIVRE (GRUPOS DE OPÇÕES) */}
-            {hasVariations && optionGroups.length > 0 && (
+            {hasVariations && !gradeSizeCatalog && optionGroups.length > 0 && (
               <div>
                 {optionGroups.map((group) => (
                   <S.OptionBlock key={group.id || group.name}>
@@ -263,7 +311,7 @@ export default function MoldeDetalhe({ molde }) {
             )}
 
             {/* SELETOR DE VARIAÇÕES SIMPLES (SEM GRUPOS) */}
-            {hasVariations && optionGroups.length === 0 && (
+            {hasVariations && !gradeSizeCatalog && optionGroups.length === 0 && (
               <S.OptionBlock>
                 <div className="optHeader">
                   <label>Escolha a Opção / Tamanho</label>
@@ -307,11 +355,11 @@ export default function MoldeDetalhe({ molde }) {
             {/* ARQUIVOS INCLUSOS NESTA OPÇÃO */}
             <S.IncludedFilesBox>
               <div className="heading">
-                📦 Arquivos liberados para esta seleção:
+                Incluído nesta opção
               </div>
               <div className="chips">
                 {currentFilesSummary.map((f, idx) => (
-                  <span key={idx}>📄 {f.label}</span>
+                  <span key={idx}>{f.label}</span>
                 ))}
               </div>
               <div className="portalHint">
@@ -332,7 +380,7 @@ export default function MoldeDetalhe({ molde }) {
                     onClick={handleAddToCart}
                     disabled={combinationUnavailable || buyingNow}
                   >
-                    🛒 Adicionar ao Carrinho · {currentPriceDisplay}
+                    Adicionar ao carrinho · {currentPriceDisplay}
                   </button>
                   <button
                     type="button"
@@ -341,8 +389,8 @@ export default function MoldeDetalhe({ molde }) {
                     disabled={combinationUnavailable || buyingNow}
                   >
                     {buyingNow
-                      ? "Redirecionando para o pagamento..."
-                      : "⚡ Comprar Agora (Pagamento Direto)"}
+                      ? "Redirecionando…"
+                      : "Comprar agora"}
                   </button>
                 </>
               ) : (

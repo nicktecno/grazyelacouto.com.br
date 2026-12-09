@@ -239,6 +239,39 @@ export const InfoColumn = styled.div`
   }
 `;
 
+export const SpecQuickGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem 1rem;
+  margin-bottom: 1.15rem;
+  padding: 0.85rem 1rem;
+  background: #fdfbf7;
+  border-radius: 10px;
+  border: 1px solid #ebe4dc;
+
+  ${customMedia.lessThan("mobile")`
+    grid-template-columns: 1fr;
+  `}
+
+  .label {
+    display: block;
+    font-family: var(--atelier-ui, "DM Sans", sans-serif);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #7a5d2e;
+    margin-bottom: 0.2rem;
+  }
+
+  .value {
+    font-family: var(--atelier-body, Georgia, serif);
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: #3a322a;
+  }
+`;
+
 export const OptionBlock = styled.div`
   margin-bottom: 1.25rem;
 
@@ -314,6 +347,166 @@ export const OptionBlock = styled.div`
         text-decoration: line-through;
       }
     }
+  }
+`;
+
+const gradeSizeShared = `
+  margin-bottom: 1.25rem;
+
+  .gsHeader {
+    margin-bottom: 0.65rem;
+  }
+
+  .gsKicker {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #3a322a;
+  }
+
+  .gsHint {
+    margin: 0.35rem 0 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: #6b6155;
+  }
+
+  .gsModeRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.55rem;
+
+    &.compact {
+      grid-template-columns: 1fr;
+    }
+
+    ${customMedia.lessThan("mobile")`
+      grid-template-columns: 1fr;
+    `}
+  }
+
+  .gsModeCard {
+    text-align: left;
+    padding: 0.75rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid #d9cfc2;
+    background: #faf8f5;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+
+    .gsModeTitle {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #1a1715;
+    }
+
+    .gsModeSub {
+      font-size: 0.78rem;
+      line-height: 1.35;
+      color: #6b6155;
+    }
+
+    .gsModePrice {
+      margin-top: 0.25rem;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #8f1a20;
+    }
+
+    &:hover {
+      border-color: #8f1a20;
+      background: #ffffff;
+    }
+
+    &.active {
+      border-color: #8f1a20;
+      background: #fff9f9;
+      box-shadow: 0 0 0 2px rgba(143, 26, 32, 0.12);
+    }
+  }
+
+  .gsSizesWrap {
+    margin-top: 0.85rem;
+
+    .optHeader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.55rem;
+
+      label {
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #3a322a;
+      }
+
+      .selectedVal {
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: #8f1a20;
+      }
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+
+      button {
+        padding: 0.5rem 0.85rem;
+        border-radius: 8px;
+        border: 1px solid #d9cfc2;
+        background: #faf8f5;
+        font-size: 0.86rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.1rem;
+
+        .pillPrice {
+          font-size: 0.68rem;
+          font-weight: 700;
+          color: #7a5d2e;
+        }
+
+        &.active {
+          background: #8f1a20;
+          border-color: #8f1a20;
+          color: #fff;
+
+          .pillPrice {
+            color: rgba(255, 255, 255, 0.85);
+          }
+        }
+      }
+    }
+  }
+`;
+
+export const GradeSizeBlock = styled.div`
+  ${gradeSizeShared}
+`;
+
+export const CompactGradeSize = styled.div`
+  ${gradeSizeShared}
+  margin-bottom: 0.85rem;
+
+  .gsKicker {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+  }
+
+  .gsModeRow.compact .gsModeCard {
+    padding: 0.6rem 0.7rem;
   }
 `;
 

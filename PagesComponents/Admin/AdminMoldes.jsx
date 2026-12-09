@@ -676,6 +676,62 @@ export default function AdminMoldes() {
     showToast(`${combos.length} combinações geradas! Agora suba os PDFs de cada uma.`);
   };
 
+  /** Preset estilo Inaá: Grade completa + tamanhos 36–54 separados */
+  const handleApplyGradeSizePreset = () => {
+    const sizeNumbers = ["36", "38", "40", "42", "44", "46", "48", "50", "52", "54"];
+    const gradeLabel = formData.sizes?.trim() || "Tamanhos 38 ao 54";
+    const basePrice = formData.price || "37.00";
+    const ts = Date.now();
+
+    const fileTemplate = () => [
+      {
+        id: "file-1",
+        type: "a4",
+        label: "Molde PDF (A4)",
+        url: "",
+        key: "",
+        filename: "",
+      },
+    ];
+
+    const gradeVar = {
+      id: `var-grade-${ts}`,
+      name: "Grade Completa",
+      sizes: gradeLabel,
+      selectedOptions: { Formato: "Grade Completa" },
+      buyUrl: formData.buyUrl || "",
+      pdfFile: "",
+      files: fileTemplate(),
+      price: basePrice,
+      badge: "Mais vendido",
+    };
+
+    const sizeVars = sizeNumbers.map((num, idx) => ({
+      id: `var-${num}-${ts}-${idx}`,
+      name: `Tamanho ${num}`,
+      sizes: num,
+      selectedOptions: { Formato: "Tamanho avulso", Tamanho: num },
+      buyUrl: formData.buyUrl || "",
+      pdfFile: "",
+      files: fileTemplate(),
+      price: basePrice,
+      badge: "",
+    }));
+
+    setFormData((prev) => ({
+      ...prev,
+      hasVariations: true,
+      variationUi: "grade_and_sizes",
+      optionGroups: [],
+      variations: [gradeVar, ...sizeVars],
+    }));
+
+    showToast(
+      "Preset aplicado: Grade completa + tamanhos separados. Suba o PDF de cada variação.",
+      "success"
+    );
+  };
+
   // Gerenciamento de Variações
   const handleAddVariation = () => {
     setFormData((prev) => ({
@@ -1961,7 +2017,28 @@ export default function AdminMoldes() {
                               ⚡ Gerar Combinações Automaticamente
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={handleApplyGradeSizePreset}
+                            style={{
+                              padding: "0.5rem 0.95rem",
+                              background: "#1a1715",
+                              border: "none",
+                              color: "#ffffff",
+                              borderRadius: "6px",
+                              fontSize: "0.8rem",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            📐 Grade completa + tamanhos avulsos
+                          </button>
                         </div>
+                        <p style={{ margin: 0, fontSize: "0.76rem", color: "#6b6155" }}>
+                          O botão preto cria o layout de loja (como Comunidade Inaá): cliente
+                          escolhe <strong>grade inteira</strong> ou <strong>um tamanho</strong>, cada
+                          um com PDF próprio na Stripe.
+                        </p>
                       </div>
 
                       <div className="varList">

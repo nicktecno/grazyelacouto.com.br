@@ -1,0 +1,168 @@
+@page {
+  size: A4;
+  margin: 11mm 12mm 12mm 12mm;
+}
+
+html {
+  font-size: 10pt;
+}
+
+body,
+article,
+main,
+.markdown-body {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  line-height: 1.38;
+  color: #1a1a1a;
+  margin: 0 !important;
+  padding: 0 !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Remove espaço de parágrafos vazios (linhas em branco no Markdown) */
+p:empty,
+p:blank {
+  display: none !important;
+  margin: 0 !important;
+  height: 0 !important;
+}
+
+.cover {
+  margin: 0 0 0.65rem 0;
+  padding: 0 0 0.55rem 0;
+  border-bottom: 2px solid #1a1a1a;
+}
+
+.cover .kicker {
+  font-size: 7.5pt;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #555;
+  margin: 0 0 0.35rem 0;
+}
+
+.cover .title {
+  font-size: 19pt;
+  font-weight: 700;
+  line-height: 1.12;
+  margin: 0 0 0.25rem 0;
+  letter-spacing: -0.02em;
+  border: none;
+  padding: 0;
+}
+
+.cover .subtitle {
+  font-size: 10pt;
+  color: #444;
+  margin: 0 0 0.55rem 0;
+}
+
+.cover .meta {
+  font-size: 9pt;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.cover .meta-row {
+  margin-bottom: 0.15rem;
+}
+
+.cover .nav-hint {
+  margin: 0.45rem 0 0 0;
+  font-size: 7.5pt;
+  color: #666;
+}
+
+h2 {
+  font-size: 10.5pt;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin: 0.75rem 0 0.35rem 0;
+  padding: 0 0 0.2rem 0;
+  border-bottom: 1px solid #ddd;
+}
+
+h2:first-of-type {
+  margin-top: 0.35rem;
+}
+
+h3 {
+  font-size: 9.5pt;
+  font-weight: 700;
+  margin: 0.5rem 0 0.25rem 0;
+}
+
+p {
+  margin: 0 0 0.4rem 0;
+  orphans: 2;
+  widows: 2;
+}
+
+ul, ol {
+  margin: 0.15rem 0 0.35rem 0;
+  padding-left: 1rem;
+}
+
+li {
+  margin-bottom: 0.15rem;
+}
+
+li > p {
+  margin-bottom: 0.1rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.25rem 0 0.45rem 0;
+  font-size: 9pt;
+  break-inside: auto;
+  page-break-inside: auto;
+}
+
+thead {
+  background: #f4f4f4;
+}
+
+th, td {
+  border: 1px solid #ddd;
+  padding: 0.3rem 0.4rem;
+  vertical-align: top;
+}
+
+th {
+  font-weight: 600;
+}
+
+.signature {
+  margin-top: 0.65rem;
+  font-size: 9.5pt;
+}
+
+.signature p {
+  margin-bottom: 0.35rem;
+}
+
+.footer-note {
+  margin-top: 0.5rem;
+  font-size: 7.5pt;
+  color: #666;
+  text-align: center;
+}
+
+/* Permite quebrar blocos longos (evita página quase vazia antes de tabela inteira) */
+.section-block {
+  break-inside: auto;
+}
+
+.comparison-table {
+  font-size: 8.5pt;
+}
+
+.comparison-table th,
+.comparison-table td {
+  padding: 0.25rem 0.35rem;
+}

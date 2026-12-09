@@ -65,110 +65,121 @@ export const Hero = styled.section`
 `;
 
 export const HeroInner = styled.div`
-  max-width: 860px;
+  max-width: 720px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1.1rem;
   animation: ${fadeUp} 0.85s ${easeOutExpo} both;
 
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.45rem 1.15rem;
-    background: #ffffff;
-    border: 1px solid #ebdccb;
-    border-radius: 999px;
+  .eyebrow {
+    margin: 0;
     font-family: var(--atelier-ui);
-    font-size: 0.82rem;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+    font-size: 0.78rem;
     font-weight: 700;
-    color: var(--atelier-accent);
-    box-shadow: 0 4px 12px rgba(143, 26, 32, 0.06);
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--atelier-gold-deep);
   }
 
   h1 {
     margin: 0;
     font-family: var(--atelier-display);
-    font-size: clamp(2.6rem, 6vw, 4.8rem);
-    font-weight: 500;
-    line-height: 1.08;
+    font-size: clamp(2.75rem, 6.5vw, 4.35rem);
+    font-weight: 400;
+    line-height: 1.06;
     color: var(--atelier-ink);
+    letter-spacing: -0.02em;
 
     em {
       font-style: italic;
       color: var(--atelier-accent);
+      font-weight: 500;
     }
+  }
+
+  .heroRule {
+    width: min(5rem, 18vw);
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--atelier-gold) 20%,
+      var(--atelier-gold) 80%,
+      transparent
+    );
+    margin: 0.15rem 0 0.35rem;
+    transform-origin: center;
+    animation: ${fadeIn} 1s ease 0.2s both;
   }
 
   p {
     margin: 0;
     font-family: var(--atelier-body);
-    font-size: clamp(1.05rem, 1.8vw, 1.25rem);
-    line-height: 1.65;
+    font-size: clamp(1.02rem, 1.65vw, 1.18rem);
+    line-height: 1.72;
     color: var(--atelier-graphite);
-    max-width: 44rem;
+    max-width: 38rem;
   }
-`;
 
-export const TrustBar = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: clamp(1rem, 3vw, 2.5rem);
-  margin-top: 1rem;
-  padding-top: 1.5rem;
-  border-top: 1px dashed rgba(0, 0, 0, 0.12);
-  width: 100%;
-
-  .trustItem {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-family: var(--atelier-ui);
-    font-size: 0.88rem;
+  p strong {
     font-weight: 600;
-    color: var(--atelier-graphite);
-
-    span.icon {
-      font-size: 1.15rem;
-    }
+    color: var(--atelier-ink-soft);
   }
 `;
 
 /* ─────────────────────────────────────────
-   2. CATEGORY FILTERS
+   2. CATÁLOGO + FILTROS
 ───────────────────────────────────────── */
+export const CatalogHeader = styled.div`
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 4vw, 3rem) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.35rem;
+  text-align: center;
+
+  .catalogMeta {
+    font-family: var(--atelier-ui);
+    font-size: 0.76rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--atelier-stone);
+    font-weight: 600;
+  }
+`;
+
 export const FilterSection = styled.div`
-  max-width: 1200px;
-  margin: 2rem auto 0;
-  padding: 0 clamp(1.5rem, 4vw, 4rem);
   display: flex;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.55rem;
   flex-wrap: wrap;
+  width: 100%;
 `;
 
 export const FilterBtn = styled.button`
-  padding: 0.6rem 1.4rem;
-  background: ${(p) => (p.$active ? "var(--atelier-ink)" : "#ffffff")};
-  color: ${(p) => (p.$active ? "#ffffff" : "var(--atelier-ink)")};
-  border: 1px solid ${(p) => (p.$active ? "var(--atelier-ink)" : "#e2dbd2")};
+  padding: 0.52rem 1.15rem;
+  background: ${(p) => (p.$active ? "var(--atelier-ink)" : "transparent")};
+  color: ${(p) => (p.$active ? "#ffffff" : "var(--atelier-graphite)")};
+  border: 1px solid ${(p) => (p.$active ? "var(--atelier-ink)" : "rgba(0,0,0,0.1)")};
   border-radius: 999px;
   font-family: var(--atelier-ui);
-  font-size: 0.86rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition:
+    background 0.22s ease,
+    color 0.22s ease,
+    border-color 0.22s ease;
 
   &:hover {
-    background: ${(p) => (p.$active ? "var(--atelier-ink)" : "#f5eee4")};
+    background: ${(p) => (p.$active ? "var(--atelier-ink)" : "rgba(0,0,0,0.04)")};
     border-color: var(--atelier-ink);
+    color: ${(p) => (p.$active ? "#ffffff" : "var(--atelier-ink)")};
   }
 `;
 
@@ -178,7 +189,8 @@ export const FilterBtn = styled.button`
 export const ProductsSection = styled.section`
   max-width: 1240px;
   margin: 0 auto;
-  padding: clamp(2.5rem, 5vw, 4.5rem) clamp(1.5rem, 4vw, 3rem);
+  padding: clamp(1.75rem, 3.5vw, 2.75rem) clamp(1.5rem, 4vw, 3rem)
+    clamp(2.5rem, 5vw, 4.5rem);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: clamp(1.5rem, 3vw, 2.5rem);
@@ -339,10 +351,9 @@ export const CardBody = styled.div`
     }
 
     .sizes {
-      color: var(--atelier-accent);
-      background: #fcf1f2;
-      padding: 0.2rem 0.55rem;
-      border-radius: 3px;
+      color: var(--atelier-graphite);
+      font-weight: 600;
+      letter-spacing: 0.06em;
     }
   }
 
@@ -380,9 +391,12 @@ export const CardBody = styled.div`
       gap: 0.45rem;
 
       &::before {
-        content: "✓";
-        color: #27ae60;
-        font-weight: bold;
+        content: "";
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--atelier-gold);
+        flex-shrink: 0;
       }
     }
   }
@@ -420,12 +434,20 @@ export const CardBody = styled.div`
       }
     }
 
-    .formatNote {
+    .cardFooterLink {
       text-align: center;
       font-family: var(--atelier-ui);
-      font-size: 0.74rem;
-      color: #7a736d;
-      letter-spacing: 0.04em;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--atelier-gold-deep);
+      text-decoration: none;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.2s ease;
+
+      &:hover {
+        border-bottom-color: var(--atelier-gold);
+      }
     }
   }
 `;
