@@ -3,6 +3,7 @@ import { getMoldes } from "../../../lib/moldesStorage";
 import {
   sendMoldeEmail,
   sendOrderConfirmationEmail,
+  sendSaleNotificationEmail,
 } from "../../../lib/email";
 import {
   isDatabaseConfigured,
@@ -141,16 +142,31 @@ export default async function handler(req, res) {
           fallbackItems,
         });
 
-        if (email && result?.order && !result.alreadyEmailSent) {
+        if (result?.order && !result.alreadyEmailSent) {
           const claimed = await markOrderEmailSent(result.order.id);
           if (claimed) {
-            await sendOrderConfirmationEmail({
-              to: email,
-              customerName: name,
-              orderId: result.order.id,
-              items: result.items || [],
-              portalUrl: `${origin}/minha-conta`,
-            });
+            const emailTasks = [
+              sendSaleNotificationEmail({
+                customerName: name,
+                customerEmail: email,
+                orderId: result.order.id,
+                amountTotal: result.order.amount_total || session.amount_total || 0,
+                items: result.items || [],
+                adminUrl: `${origin}/admin`,
+              }),
+            ];
+            if (email) {
+              emailTasks.push(
+                sendOrderConfirmationEmail({
+                  to: email,
+                  customerName: name,
+                  orderId: result.order.id,
+                  items: result.items || [],
+                  portalUrl: `${origin}/minha-conta`,
+                })
+              );
+            }
+            await Promise.allSettled(emailTasks);
           }
         }
       } catch (err) {
@@ -171,12 +187,22 @@ export default async function handler(req, res) {
         : session.metadata?.moldeTitle || "Molde Digital";
 
       try {
-        await sendMoldeEmail({
-          to: email,
-          customerName: name,
-          productTitle,
-          downloadUrl,
-        });
+        await Promise.allSettled([
+          sendMoldeEmail({
+            to: email,
+            customerName: name,
+            productTitle,
+            downloadUrl,
+          }),
+          sendSaleNotificationEmail({
+            customerName: name,
+            customerEmail: email,
+            orderId: session.id,
+            amountTotal: session.amount_total || 0,
+            items: fallbackItems,
+            adminUrl: `${origin}/admin`,
+          }),
+        ]);
       } catch (emailErr) {
         console.error("Erro ao enviar e-mail via webhook:", emailErr);
       }

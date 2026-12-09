@@ -3,6 +3,7 @@ import { getMoldes } from "../../../lib/moldesStorage";
 import {
   sendMoldeEmail,
   sendOrderConfirmationEmail,
+  sendSaleNotificationEmail,
 } from "../../../lib/email";
 import {
   isDatabaseConfigured,
@@ -93,23 +94,33 @@ export default async function handler(req, res) {
           setCustomerSessionCookie(res, orderData.customer);
         }
 
-        // Envia e-mail de confirmação apenas uma vez
-        if (
-          customerEmail &&
-          orderData?.order &&
-          !orderData.alreadyEmailSent
-        ) {
+        // Envia e-mails de confirmação (compradora + vendedora) apenas uma vez
+        if (orderData?.order && !orderData.alreadyEmailSent) {
           const claimed = await markOrderEmailSent(orderData.order.id);
           if (claimed) {
-            sendOrderConfirmationEmail({
-              to: customerEmail,
-              customerName,
-              orderId: orderData.order.id,
-              items: orderData.items || [],
-              portalUrl: `${origin}/minha-conta`,
-            }).catch((err) =>
-              console.error("Erro ao enviar e-mail de confirmação:", err)
-            );
+            const emailTasks = [
+              sendSaleNotificationEmail({
+                customerName,
+                customerEmail,
+                orderId: orderData.order.id,
+                amountTotal:
+                  orderData.order.amount_total || session.amount_total || 0,
+                items: orderData.items || [],
+                adminUrl: `${origin}/admin`,
+              }),
+            ];
+            if (customerEmail) {
+              emailTasks.push(
+                sendOrderConfirmationEmail({
+                  to: customerEmail,
+                  customerName,
+                  orderId: orderData.order.id,
+                  items: orderData.items || [],
+                  portalUrl: `${origin}/minha-conta`,
+                })
+              );
+            }
+            await Promise.allSettled(emailTasks);
           }
         }
       }
@@ -170,14 +181,22 @@ export default async function handler(req, res) {
       : session.metadata?.moldeTitle || "Molde Digital";
 
     if (isPaid && customerEmail) {
-      sendMoldeEmail({
-        to: customerEmail,
-        customerName,
-        productTitle,
-        downloadUrl: rawPdf,
-      }).catch((emailErr) => {
-        console.error("Erro ao enviar e-mail via Resend:", emailErr);
-      });
+      await Promise.allSettled([
+        sendMoldeEmail({
+          to: customerEmail,
+          customerName,
+          productTitle,
+          downloadUrl: rawPdf,
+        }),
+        sendSaleNotificationEmail({
+          customerName,
+          customerEmail,
+          orderId: session.id,
+          amountTotal: session.amount_total || 0,
+          items: fallbackItems,
+          adminUrl: `${origin}/admin`,
+        }),
+      ]);
     }
 
     return res.status(200).json({
