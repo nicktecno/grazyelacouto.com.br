@@ -186,12 +186,6 @@ export default function HomePage() {
         }
       })
       .catch(() => {});
-
-    // Aquece o cache do PDF em segundo plano
-    const timer = setTimeout(() => {
-      getHomeEbookBlob();
-    }, 1500);
-    return () => clearTimeout(timer);
   }, []);
 
   const handleDownload = async (e) => {
@@ -388,7 +382,7 @@ export default function HomePage() {
             moda. Nível intermediário a avançado.
           </p>
           <S.TailoringCtaGroup>
-            <Link href={COURSE_TAILORING}>
+            <Link href={COURSE_TAILORING} prefetch={false}>
               Conhecer o Curso
             </Link>
             <a href="https://pay.hotmart.com/M70669236F?hotfeature=51" target="_blank" rel="noopener noreferrer">

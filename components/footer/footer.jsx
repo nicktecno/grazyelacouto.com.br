@@ -38,7 +38,7 @@ function Footer() {
         </Link>
       </div>
       <div style={{ margin: "10px 0", fontSize: "0.85rem" }}>
-        <Link href="/midia-kit" style={{ color: "inherit", textDecoration: "underline", opacity: 0.85 }}>
+        <Link href="/midia-kit" prefetch={false} style={{ color: "inherit", textDecoration: "underline", opacity: 0.85 }}>
           Mídia Kit Comercial (Marcas & Parcerias)
         </Link>
       </div>

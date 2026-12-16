@@ -10,7 +10,17 @@ const REDIS_KEY =
 let fallbackMemoryCount = 0;
 
 export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  if (req.method === "POST") {
+    res.setHeader(
+      "Cache-Control",
+      "no-store, no-cache, must-revalidate, proxy-revalidate"
+    );
+  } else {
+    res.setHeader(
+      "Cache-Control",
+      "public, s-maxage=300, stale-while-revalidate=3600"
+    );
+  }
   res.setHeader("Access-Control-Allow-Origin", "*");
 
   // 1. Detecta URL e Token de qualquer formato do Upstash ou Vercel KV

@@ -58,7 +58,7 @@ function Header() {
   return (
     <S.HeaderWrapper>
       <S.Header>
-        <Link href="/" className="logoLink" onClick={() => setMenuOpen(false)}>
+        <Link href="/" prefetch={false} className="logoLink" onClick={() => setMenuOpen(false)}>
           <Image
             src="/images/logo.png"
             alt="Logo Grazyela Couto — Modelagem e Costura"
@@ -76,6 +76,7 @@ function Header() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 className={isActive ? "active" : ""}
               >
                 {item.label}
@@ -137,6 +138,7 @@ function Header() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 className={`mobileLink ${isActive ? "active" : ""}`}
                 onClick={() => setMenuOpen(false)}
               >

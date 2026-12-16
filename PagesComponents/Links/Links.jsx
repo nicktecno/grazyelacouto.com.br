@@ -159,14 +159,6 @@ const LINKS_DATA = [
 export default function LinksComponent() {
   const date = new Date().getFullYear();
 
-  React.useEffect(() => {
-    // Aquece o cache do PDF em segundo plano para resposta instantânea ao clique
-    const timer = setTimeout(() => {
-      getEbookBlob();
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
     <>
       <Head>
@@ -293,7 +285,7 @@ export default function LinksComponent() {
                   {pillContent}
                 </S.LinkPill>
               ) : (
-                <Link key={idx} href={item.href} passHref legacyBehavior>
+                <Link key={idx} href={item.href} prefetch={false} passHref legacyBehavior>
                   <S.LinkPill>{pillContent}</S.LinkPill>
                 </Link>
               );

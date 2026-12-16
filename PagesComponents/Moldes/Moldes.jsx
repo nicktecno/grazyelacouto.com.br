@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import * as S from "./style";
@@ -203,7 +203,7 @@ function MoldeCardItem({ molde }) {
   return (
     <S.ProductCard key={molde.id}>
       <S.CardMedia>
-        <Link href={detailHref} style={{ display: "block", width: "100%", height: "100%" }}>
+        <Link href={detailHref} prefetch={false} style={{ display: "block", width: "100%", height: "100%" }}>
           <Image
             src={molde.image}
             alt={molde.alt || molde.title}
@@ -222,7 +222,7 @@ function MoldeCardItem({ molde }) {
         </div>
 
         <h2>
-          <Link href={detailHref} style={{ color: "inherit", textDecoration: "none" }}>
+          <Link href={detailHref} prefetch={false} style={{ color: "inherit", textDecoration: "none" }}>
             {molde.title}
           </Link>
         </h2>
@@ -266,6 +266,7 @@ function MoldeCardItem({ molde }) {
               {molde.variations.length > 6 && (
                 <Link
                   href={detailHref}
+                  prefetch={false}
                   style={{
                     fontSize: "0.78rem",
                     color: "#8f1a20",
@@ -292,7 +293,7 @@ function MoldeCardItem({ molde }) {
           {isStripe ? (
             <>
               {hasOptionGroups && !gradeSizeCatalog ? (
-                <Link href={detailHref} className="btnBuy" style={{ textDecoration: "none" }}>
+                <Link href={detailHref} prefetch={false} className="btnBuy" style={{ textDecoration: "none" }}>
                   Escolher Medidas ({formatPriceDisplay(currentPrice, "R$ 37,00")}) →
                 </Link>
               ) : (
@@ -313,6 +314,7 @@ function MoldeCardItem({ molde }) {
               <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.45rem" }}>
                 <Link
                   href={detailHref}
+                  prefetch={false}
                   style={{
                     flex: 1,
                     textAlign: "center",
@@ -363,7 +365,7 @@ function MoldeCardItem({ molde }) {
             </a>
           )}
 
-          <Link href="#tabela-de-medidas" className="cardFooterLink">
+          <Link href="#tabela-de-medidas" prefetch={false} className="cardFooterLink">
             Tabela de medidas do ateliê
           </Link>
         </div>
@@ -373,31 +375,10 @@ function MoldeCardItem({ molde }) {
 }
 
 export default function MoldesPage({ initialMoldes }) {
-  const [moldes, setMoldes] = useState(
-    initialMoldes && initialMoldes.length > 0 ? initialMoldes : MOLDES_DATA
-  );
+  const moldes =
+    initialMoldes && initialMoldes.length > 0 ? initialMoldes : MOLDES_DATA;
   const [selectedCategory, setSelectedCategory] = useState("todos");
   const [openFaq, setOpenFaq] = useState(null);
-
-  useEffect(() => {
-    let isMounted = true;
-    fetch("/api/moldes")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (
-          isMounted &&
-          data &&
-          Array.isArray(data.moldes) &&
-          data.moldes.length > 0
-        ) {
-          setMoldes(data.moldes);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   // Extrair categorias dinamicamente
   const categories = useMemo(() => {
@@ -708,7 +689,7 @@ export default function MoldesPage({ initialMoldes }) {
               nosso curso completo com mais de 300 aulas.
             </p>
           </div>
-          <Link href="/aprenda-a-costurar" className="ctaBtn">
+          <Link href="/aprenda-a-costurar" prefetch={false} className="ctaBtn">
             Conhecer Curso Completo →
           </Link>
         </div>

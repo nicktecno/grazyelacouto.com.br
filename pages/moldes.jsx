@@ -78,6 +78,6 @@ export async function getStaticProps() {
         jsonLd,
       },
     },
-    revalidate: 60,
+    revalidate: 3600,
   };
 }

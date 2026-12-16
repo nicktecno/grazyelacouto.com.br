@@ -29,7 +29,7 @@ export async function getStaticProps({ params }) {
   const found = moldes.find((m) => m.id === slug);
 
   if (!found) {
-    return { notFound: true, revalidate: 60 };
+    return { notFound: true, revalidate: 3600 };
   }
 
   const safeMolde = sanitizeMoldeForPublic(found);
@@ -66,6 +66,6 @@ export async function getStaticProps({ params }) {
         jsonLd,
       },
     },
-    revalidate: 60,
+    revalidate: 3600,
   };
 }
