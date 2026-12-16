@@ -1,4 +1,29 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
+
+User-agent: Bytespider
+User-agent: CCBot
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: BLEXBot
+User-agent: PetalBot
+User-agent: Amazonbot
+User-agent: DataForSeoBot
+User-agent: YandexBot
+User-agent: Baiduspider
+User-agent: Sogou
+User-agent: SeznamBot
+User-agent: Barkrowler
+User-agent: Meta-ExternalAgent
+User-agent: Applebot-Extended
+Disallow: /
 
 Sitemap: https://grazyelacouto.com.br/sitemap.xml

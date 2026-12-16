@@ -980,6 +980,7 @@ export default function AdminMoldes() {
 
             <Link
               href="/moldes"
+              prefetch={false}
               style={{
                 fontSize: "0.82rem",
                 color: "#7a7065",
@@ -1012,6 +1013,7 @@ export default function AdminMoldes() {
           <S.HeaderActions>
             <Link
               href="/moldes"
+              prefetch={false}
               target="_blank"
               rel="noopener noreferrer"
               className="btnStore"

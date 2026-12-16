@@ -18,6 +18,5 @@ export async function getStaticProps() {
         ogImagePath: "/images/aprenda_a_costurar/IMG_7632.JPG",
       },
     },
-    revalidate: 3600,
   };
 }

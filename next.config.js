@@ -5,6 +5,7 @@ const nextConfig = {
     styledComponents: true,
   },
   images: {
+    unoptimized: true,
     minimumCacheTTL: 31536000,
     remotePatterns: [
       {

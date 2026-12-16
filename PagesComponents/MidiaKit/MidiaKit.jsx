@@ -933,7 +933,7 @@ export default function MidiaKitComponent() {
 
         <S.SyncFooter>
           Mídia Kit Grazyela Couto · Dados atualizados em {formattedDate} · Conexão com API do Instagram ·{" "}
-          <Link href="/">Voltar para a página inicial</Link>
+          <Link href="/" prefetch={false}>Voltar para a página inicial</Link>
         </S.SyncFooter>
       </S.Section>
       </S.ScreenLayoutWrapper>

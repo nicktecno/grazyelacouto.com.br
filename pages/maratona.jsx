@@ -27,6 +27,5 @@ export async function getStaticProps() {
         ogImagePath: "/images/maratona/vestido_vintage_banner.jpg",
       },
     },
-    revalidate: 3600,
   };
 }

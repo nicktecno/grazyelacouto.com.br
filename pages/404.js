@@ -9,7 +9,7 @@ export default function NotFound() {
       <p style={{ marginBottom: "1.5rem", lineHeight: 1.5 }}>
         O endereço que você acessou não existe ou foi movido.
       </p>
-      <Link href="/" style={{ textDecoration: "underline" }}>
+      <Link href="/" prefetch={false} style={{ textDecoration: "underline" }}>
         Voltar para a página inicial
       </Link>
     </main>

@@ -254,6 +254,7 @@ export default function CartDrawer() {
               </p>
               <Link
                 href="/moldes"
+                prefetch={false}
                 onClick={closeCart}
                 style={{
                   display: "inline-block",

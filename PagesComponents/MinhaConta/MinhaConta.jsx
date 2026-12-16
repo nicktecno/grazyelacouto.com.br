@@ -438,7 +438,7 @@ export default function MinhaConta() {
             </p>
           </div>
           <div className="actions">
-            <Link href="/moldes" className="shopBtn">
+            <Link href="/moldes" prefetch={false} className="shopBtn">
               + Ver Loja de Moldes
             </Link>
             <button type="button" className="logoutBtn" onClick={handleLogout}>
@@ -483,7 +483,7 @@ export default function MinhaConta() {
                   <strong>{customer.email}</strong>, ele aparecerá aqui
                   automaticamente para baixar quando quiser.
                 </p>
-                <Link href="/moldes">Explorar Loja de Moldes →</Link>
+                <Link href="/moldes" prefetch={false}>Explorar Loja de Moldes →</Link>
               </S.EmptyBox>
             ) : (
               <S.LibraryGrid>
@@ -547,7 +547,7 @@ export default function MinhaConta() {
               <S.EmptyBox>
                 <h3>Nenhum pedido encontrado</h3>
                 <p>Seus pedidos concluídos aparecerão aqui.</p>
-                <Link href="/moldes">Ir para a Loja de Moldes →</Link>
+                <Link href="/moldes" prefetch={false}>Ir para a Loja de Moldes →</Link>
               </S.EmptyBox>
             ) : (
               <S.OrdersList>

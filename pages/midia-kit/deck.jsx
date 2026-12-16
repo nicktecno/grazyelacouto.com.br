@@ -146,6 +146,7 @@ export default function MidiaKitDeckPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <Link
             href="/midia-kit"
+            prefetch={false}
             style={{
               color: "#e2c990",
               textDecoration: "none",

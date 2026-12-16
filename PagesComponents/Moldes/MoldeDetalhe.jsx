@@ -182,7 +182,7 @@ export default function MoldeDetalhe({ molde }) {
     <S.Page>
       <S.Container>
         <S.Breadcrumb aria-label="Navegação">
-          <Link href="/moldes">← Loja de Moldes</Link>
+          <Link href="/moldes" prefetch={false}>← Loja de Moldes</Link>
           <span>/</span>
           <span>{molde.category || "Moldes"}</span>
           <span>/</span>

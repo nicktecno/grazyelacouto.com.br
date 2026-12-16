@@ -278,6 +278,7 @@ export default function MoldesSucessoPage() {
               <p className="subtitle">{error}</p>
               <Link
                 href="/moldes"
+                prefetch={false}
                 style={{ marginTop: "1rem", color: "#8f1a20", fontWeight: "700" }}
               >
                 ← Voltar para a Loja de Moldes
@@ -341,7 +342,7 @@ export default function MoldesSucessoPage() {
                     <strong>{data.customerEmail}</strong>). Você já está
                     conectada e pode baixar seus arquivos sempre que precisar.
                   </p>
-                  <Link href="/minha-conta" className="portalBtn">
+                  <Link href="/minha-conta" prefetch={false} className="portalBtn">
                     Acessar Minha Biblioteca de Moldes →
                   </Link>
                 </div>
@@ -368,8 +369,8 @@ export default function MoldesSucessoPage() {
               </div>
 
               <div className="footerLinks">
-                <Link href="/minha-conta">Ir para Minha Conta</Link>
-                <Link href="/moldes">Voltar para a Loja de Moldes</Link>
+                <Link href="/minha-conta" prefetch={false}>Ir para Minha Conta</Link>
+                <Link href="/moldes" prefetch={false}>Voltar para a Loja de Moldes</Link>
                 <a
                   href="https://wa.me/5513997637854?text=Ol%C3%A1%2C%20acabei%20de%20comprar%20um%20molde%20no%20site%20da%20Grazyela!"
                   target="_blank"
@@ -391,6 +392,7 @@ export default function MoldesSucessoPage() {
               </p>
               <Link
                 href="/minha-conta"
+                prefetch={false}
                 style={{ marginTop: "0.75rem", color: "#8f1a20", fontWeight: "700" }}
               >
                 Acessar Minha Conta →
