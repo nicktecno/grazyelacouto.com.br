@@ -667,7 +667,7 @@ export const ModalBackdrop = styled.div`
 export const ModalDialog = styled.div`
   background: #ffffff;
   width: 100%;
-  max-width: 660px;
+  max-width: ${(p) => (p.$wide ? "920px" : "660px")};
   max-height: 80vh;
   max-height: 80dvh;
   margin: auto;
@@ -1208,6 +1208,177 @@ export const FeaturesBuilder = styled.div`
     &:hover {
       text-decoration: underline;
     }
+  }
+`;
+
+export const MoldeAssistantBox = styled.div`
+  border: 1px solid #e7ded4;
+  border-radius: 10px;
+  background: #faf7f4;
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+
+  .assistantHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.65rem 1rem;
+    background: #f3ece4;
+    border-bottom: 1px solid #e7ded4;
+
+    h3 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #1a1715;
+    }
+
+    span.hint {
+      font-size: 0.75rem;
+      color: #887d72;
+    }
+  }
+
+  .assistantBody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem 1rem;
+    max-height: 340px;
+  }
+
+  .uploadRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+
+    input[type="file"] {
+      font-size: 0.8rem;
+      max-width: 100%;
+    }
+
+    .fileTags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+
+      span {
+        font-size: 0.72rem;
+        background: #fff;
+        border: 1px solid #e0d5c8;
+        padding: 0.2rem 0.45rem;
+        border-radius: 4px;
+        color: #5c5349;
+      }
+    }
+  }
+
+  .chatScroll {
+    flex: 1;
+    min-height: 140px;
+    max-height: 200px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.35rem 0.15rem;
+  }
+
+  .bubble {
+    max-width: 92%;
+    padding: 0.55rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+
+    &.user {
+      align-self: flex-end;
+      background: #8f1a20;
+      color: #fff;
+    }
+
+    &.assistant {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid #e7ded4;
+      color: #1a1715;
+    }
+  }
+
+  .draftCard {
+    border: 1px dashed #c4a574;
+    background: #fffdf8;
+    border-radius: 8px;
+    padding: 0.75rem;
+    font-size: 0.8rem;
+
+    h4 {
+      margin: 0 0 0.5rem;
+      font-size: 0.85rem;
+    }
+
+  .draftActions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.65rem;
+    }
+  }
+
+  .chatInputRow {
+    display: flex;
+    gap: 0.5rem;
+
+    textarea {
+      flex: 1;
+      min-height: 2.5rem;
+      max-height: 5rem;
+      resize: vertical;
+      border: 1px solid #e0d5c8;
+      border-radius: 6px;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.82rem;
+      font-family: inherit;
+    }
+
+    button.send {
+      background: #8f1a20;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 0.45rem 0.85rem;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  .btnGhostSm {
+    background: #fff;
+    border: 1px solid #d8cfc4;
+    border-radius: 6px;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.primary {
+      background: #14532d;
+      border-color: #14532d;
+      color: #fff;
+    }
+  }
+
+  .assistantError {
+    font-size: 0.78rem;
+    color: #9e3d36;
   }
 `;
 

@@ -4,7 +4,9 @@ import Link from "next/link";
 import * as S from "./style";
 import FilesListEditor from "./FilesListEditor";
 import OrdersPanel from "./OrdersPanel";
+import MoldeAssistantPanel from "./MoldeAssistantPanel";
 import { normalizeFilesArray } from "../../lib/moldeUtils";
+import { applyMoldeDraftToForm } from "../../lib/ai/applyMoldeDraft";
 import { readAdminSaveResponse } from "../../lib/adminSaveResponse";
 
 const PRESET_CATEGORIES = [
@@ -73,6 +75,18 @@ export default function AdminMoldes() {
   const [search, setSearch] = useState("");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isModalOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [isModalOpen]);
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -1297,25 +1311,25 @@ export default function AdminMoldes() {
 
       {/* ── MODAL DE CRIAR / EDITAR ── */}
       {isModalOpen && (
-        <S.ModalBackdrop
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !saving) setIsModalOpen(false);
-          }}
-        >
-          <S.ModalDialog as="form" onSubmit={handleSaveMolde}>
+        <S.ModalBackdrop>
+          <S.ModalDialog
+            as="form"
+            onSubmit={handleSaveMolde}
+            $wide={!isEditing}
+            onClick={(e) => e.stopPropagation()}
+          >
             <S.ModalHeader>
               <h2>{isEditing ? "Editar Molde" : "Novo Molde de Costura"}</h2>
-              <button
-                type="button"
-                className="btnClose"
-                onClick={() => !saving && setIsModalOpen(false)}
-                title="Fechar"
-              >
-                ✕
-              </button>
             </S.ModalHeader>
 
             <S.ModalBody>
+                {!isEditing && (
+                  <MoldeAssistantPanel
+                    onApplyDraft={(draft) =>
+                      setFormData((prev) => applyMoldeDraftToForm(prev, draft))
+                    }
+                  />
+                )}
                 {/* 1. TÍTULO E CATEGORIA */}
                 <S.FormGroup>
                   <label htmlFor="molde-title">
