@@ -830,6 +830,18 @@ export const FormGroup = styled.div`
     .req {
       color: #8f1a20;
     }
+
+    &.checkRow {
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+
+      input[type="checkbox"] {
+        width: auto;
+        margin: 0;
+        flex-shrink: 0;
+      }
+    }
   }
 
   .hint {
@@ -1215,7 +1227,7 @@ export const MoldeAssistantBox = styled.div`
   border: 1px solid #e7ded4;
   border-radius: 10px;
   background: #faf7f4;
-  margin-bottom: 1.25rem;
+  margin-bottom: ${(p) => (p.$onPage ? "1.5rem" : "1.25rem")};
   overflow: hidden;
 
   .assistantHead {
@@ -1244,7 +1256,7 @@ export const MoldeAssistantBox = styled.div`
     flex-direction: column;
     gap: 0.75rem;
     padding: 0.85rem 1rem 1rem;
-    max-height: 340px;
+    max-height: ${(p) => (p.$onPage ? "min(520px, 55vh)" : "340px")};
   }
 
   .uploadRow {
@@ -1277,7 +1289,7 @@ export const MoldeAssistantBox = styled.div`
   .chatScroll {
     flex: 1;
     min-height: 140px;
-    max-height: 200px;
+    max-height: ${(p) => (p.$onPage ? "280px" : "200px")};
     overflow-y: auto;
     display: flex;
     flex-direction: column;

@@ -9,6 +9,8 @@ import {
   resolveGradeAndSizePurchase,
 } from "../../lib/moldeUtils";
 import GradeSizeSelector from "./GradeSizeSelector";
+import MoldePriceDisplay from "./MoldePriceDisplay";
+import { resolveMoldePromoPricing } from "../../lib/moldeUtils";
 import * as S from "./detailStyle";
 
 export default function MoldeDetalhe({ molde }) {
@@ -113,8 +115,8 @@ export default function MoldeDetalhe({ molde }) {
     "stripe";
 
   const currentPriceRaw = activeVariation?.price || molde.price || "37.00";
-  const currentPriceDisplay = formatPriceDisplay(currentPriceRaw, "R$ 37,00");
   const currentPriceCents = parsePriceToCents(currentPriceRaw, 3700);
+  const detailPricing = resolveMoldePromoPricing(molde, activeVariation);
   const currentBuyUrl = activeVariation?.buyUrl || molde.buyUrl;
 
   const currentFilesSummary = useMemo(() => {
@@ -229,6 +231,12 @@ export default function MoldeDetalhe({ molde }) {
           <S.InfoColumn>
             <div className="badgesRow">
               <span className="badgeCat">{molde.category || "Molde"}</span>
+              {detailPricing.badgeLancamento && (
+                <span className="badgeLaunch">Lançamento</span>
+              )}
+              {detailPricing.badgePromocao && (
+                <span className="badgePromo">Promoção</span>
+              )}
               {molde.difficulty && (
                 <span className="badgeDiff">Nível: {molde.difficulty}</span>
               )}
@@ -240,7 +248,13 @@ export default function MoldeDetalhe({ molde }) {
             <h1>{molde.title}</h1>
 
             <div className="priceBox">
-              <span className="priceVal">{currentPriceDisplay}</span>
+              <MoldePriceDisplay
+                molde={molde}
+                variation={activeVariation}
+                className="priceVal"
+                compareClassName="priceCompare"
+                currentClassName="priceCurrent"
+              />
               <span className="priceSub">
                 Molde Digital · Acesso Permanente na Área da Aluna
               </span>
@@ -380,7 +394,13 @@ export default function MoldeDetalhe({ molde }) {
                     onClick={handleAddToCart}
                     disabled={combinationUnavailable || buyingNow}
                   >
-                    Adicionar ao carrinho · {currentPriceDisplay}
+                    Adicionar ao carrinho ·{" "}
+                    <MoldePriceDisplay
+                      molde={molde}
+                      variation={activeVariation}
+                      compareClassName="priceCompare"
+                      currentClassName="priceCurrent"
+                    />
                   </button>
                   <button
                     type="button"

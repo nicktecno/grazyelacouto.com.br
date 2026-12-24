@@ -72,6 +72,10 @@ export default async function handler(req, res) {
         buyUrl,
         checkoutType,
         price,
+        compareAtPrice,
+        promoEnabled,
+        badgeLancamento,
+        badgePromocao,
         pdfFile,
         files,
         hasVariations,
@@ -106,6 +110,12 @@ export default async function handler(req, res) {
         checkoutType === "hotmart" ? "hotmart" : "stripe";
 
       const cleanPrice = price ? String(price).trim() : "";
+      const cleanCompareAt = compareAtPrice
+        ? String(compareAtPrice).trim()
+        : "";
+      const cleanPromoEnabled = Boolean(promoEnabled);
+      const cleanBadgeLancamento = Boolean(badgeLancamento);
+      const cleanBadgePromocao = Boolean(badgePromocao);
       const cleanRootFiles = normalizeFilesArray({ files, pdfFile });
       const cleanPdfFile =
         cleanRootFiles[0]?.url || (pdfFile ? String(pdfFile).trim() : "");
@@ -196,6 +206,10 @@ export default async function handler(req, res) {
         buyUrl: (buyUrl || "").trim(),
         checkoutType: cleanCheckoutType,
         price: cleanPrice,
+        compareAtPrice: cleanCompareAt,
+        promoEnabled: cleanPromoEnabled,
+        badgeLancamento: cleanBadgeLancamento,
+        badgePromocao: cleanBadgePromocao,
         pdfFile: cleanPdfFile,
         files: cleanRootFiles,
         hasVariations: Boolean(hasVariations && cleanVariations.length > 0),

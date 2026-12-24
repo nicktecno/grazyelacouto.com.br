@@ -39,6 +39,10 @@ const INITIAL_FORM = {
   sizes: "Tamanhos 38 ao 54",
   checkoutType: "stripe", // 'stripe' | 'hotmart'
   price: "37.00",
+  compareAtPrice: "",
+  promoEnabled: false,
+  badgeLancamento: false,
+  badgePromocao: false,
   pdfFile: "",
   files: [
     { id: "file-1", type: "a4", label: "Molde PDF (A4)", url: "", key: "", filename: "" },
@@ -182,20 +186,30 @@ export default function AdminMoldes() {
   };
 
   // Abrir Modal para criar novo
+  const openCreateFormState = () => ({
+    ...INITIAL_FORM,
+    id: "",
+    files: [
+      { id: "file-1", type: "a4", label: "Molde PDF (A4)", url: "", key: "", filename: "" },
+    ],
+    gallery: [],
+    features: [...INITIAL_FORM.features],
+    optionGroups: [],
+    variations: [],
+  });
+
   const handleOpenCreate = () => {
-    setFormData({
-      ...INITIAL_FORM,
-      id: "",
-      files: [
-        { id: "file-1", type: "a4", label: "Molde PDF (A4)", url: "", key: "", filename: "" },
-      ],
-      gallery: [],
-      features: [...INITIAL_FORM.features],
-      optionGroups: [],
-      variations: [],
-    });
+    setFormData(openCreateFormState());
     setIsEditing(false);
     setIsModalOpen(true);
+  };
+
+  const handleAssistantApplyDraft = (draft) => {
+    const base = openCreateFormState();
+    setFormData(applyMoldeDraftToForm(base, draft));
+    setIsEditing(false);
+    setIsModalOpen(true);
+    showToast("Rascunho do assistente aplicado — revise e salve o molde.");
   };
 
   // Abrir Modal para editar
@@ -210,6 +224,10 @@ export default function AdminMoldes() {
       sizes: molde.sizes || "Tamanhos 38 ao 54",
       checkoutType: molde.checkoutType || "stripe",
       price: molde.price || "37.00",
+      compareAtPrice: molde.compareAtPrice || "",
+      promoEnabled: Boolean(molde.promoEnabled),
+      badgeLancamento: Boolean(molde.badgeLancamento),
+      badgePromocao: Boolean(molde.badgePromocao),
       pdfFile: molde.pdfFile || "",
       files:
         rootFiles.length > 0
@@ -276,6 +294,10 @@ export default function AdminMoldes() {
       sizes: molde.sizes || "",
       checkoutType: molde.checkoutType || "stripe",
       price: molde.price || "37.00",
+      compareAtPrice: molde.compareAtPrice || "",
+      promoEnabled: Boolean(molde.promoEnabled),
+      badgeLancamento: Boolean(molde.badgeLancamento),
+      badgePromocao: Boolean(molde.badgePromocao),
       pdfFile: molde.pdfFile || "",
       files:
         rootFiles.length > 0
@@ -1126,6 +1148,8 @@ export default function AdminMoldes() {
           </div>
         </S.StatsBar>
 
+        <MoldeAssistantPanel onApplyDraft={handleAssistantApplyDraft} onPage />
+
         {/* TOOLBAR */}
         <S.ControlsBar>
           <div className="searchBox">
@@ -1315,7 +1339,6 @@ export default function AdminMoldes() {
           <S.ModalDialog
             as="form"
             onSubmit={handleSaveMolde}
-            $wide={!isEditing}
             onClick={(e) => e.stopPropagation()}
           >
             <S.ModalHeader>
@@ -1323,13 +1346,6 @@ export default function AdminMoldes() {
             </S.ModalHeader>
 
             <S.ModalBody>
-                {!isEditing && (
-                  <MoldeAssistantPanel
-                    onApplyDraft={(draft) =>
-                      setFormData((prev) => applyMoldeDraftToForm(prev, draft))
-                    }
-                  />
-                )}
                 {/* 1. TÍTULO E CATEGORIA */}
                 <S.FormGroup>
                   <label htmlFor="molde-title">
@@ -1429,7 +1445,7 @@ export default function AdminMoldes() {
                   {formData.checkoutType === "stripe" ? (
                     <S.FormGroup>
                       <label htmlFor="molde-price">
-                        Preço de Venda (R$) <span className="req">*</span>
+                        Preço atual (R$) <span className="req">*</span>
                       </label>
                       <input
                         id="molde-price"
@@ -1462,6 +1478,84 @@ export default function AdminMoldes() {
                     </S.FormGroup>
                   )}
                 </S.FormRow>
+
+                {formData.checkoutType === "stripe" && (
+                  <>
+                    <S.FormRow>
+                      <S.FormGroup>
+                        <label className="checkRow" htmlFor="molde-promo-enabled">
+                          <input
+                            id="molde-promo-enabled"
+                            type="checkbox"
+                            checked={Boolean(formData.promoEnabled)}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                promoEnabled: e.target.checked,
+                              })
+                            }
+                          />
+                          Exibir preço promocional (valor original cortado)
+                        </label>
+                      </S.FormGroup>
+                      {formData.promoEnabled && (
+                        <S.FormGroup>
+                          <label htmlFor="molde-compare-price">
+                            Preço original — “de” (R$)
+                          </label>
+                          <input
+                            id="molde-compare-price"
+                            type="number"
+                            step="0.01"
+                            min="1"
+                            placeholder="Ex: 49.90"
+                            value={formData.compareAtPrice || ""}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                compareAtPrice: e.target.value,
+                              })
+                            }
+                          />
+                        </S.FormGroup>
+                      )}
+                    </S.FormRow>
+                    <S.FormRow>
+                      <S.FormGroup>
+                        <label className="checkRow" htmlFor="molde-badge-lancamento">
+                          <input
+                            id="molde-badge-lancamento"
+                            type="checkbox"
+                            checked={Boolean(formData.badgeLancamento)}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                badgeLancamento: e.target.checked,
+                              })
+                            }
+                          />
+                          Label &quot;Lançamento&quot; na vitrine
+                        </label>
+                      </S.FormGroup>
+                      <S.FormGroup>
+                        <label className="checkRow" htmlFor="molde-badge-promocao">
+                          <input
+                            id="molde-badge-promocao"
+                            type="checkbox"
+                            checked={Boolean(formData.badgePromocao)}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                badgePromocao: e.target.checked,
+                              })
+                            }
+                          />
+                          Label &quot;Promoção&quot; na vitrine
+                        </label>
+                      </S.FormGroup>
+                    </S.FormRow>
+                  </>
+                )}
 
                 {formData.checkoutType === "stripe" && !formData.hasVariations && (
                   <S.FormGroup>

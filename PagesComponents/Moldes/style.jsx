@@ -233,6 +233,39 @@ export const CardMedia = styled.div`
   align-items: center;
   justify-content: center;
 
+  .cardLabels {
+    position: absolute;
+    top: 0.65rem;
+    left: 0.65rem;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    pointer-events: none;
+
+    .lblLaunch,
+    .lblPromo {
+      font-family: var(--atelier-ui);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.28rem 0.5rem;
+      border-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .lblLaunch {
+      background: var(--atelier-ink);
+      color: #fff;
+    }
+
+    .lblPromo {
+      background: var(--atelier-accent);
+      color: #fff;
+    }
+  }
+
   img {
     width: 100%;
     height: 100%;
@@ -269,6 +302,31 @@ export const VariationSelector = styled.div`
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--atelier-graphite);
+  }
+
+  .varPriceCompare {
+    text-decoration: line-through;
+    opacity: 0.55;
+    font-weight: 500;
+    margin-right: 0.35rem;
+    font-size: 0.85em;
+  }
+
+  .varPriceCurrent {
+    font-weight: 800;
+    color: var(--atelier-accent);
+  }
+
+  .btnPriceCompare {
+    text-decoration: line-through;
+    opacity: 0.65;
+    font-weight: 500;
+    margin-right: 0.25rem;
+    font-size: 0.92em;
+  }
+
+  .btnPriceCurrent {
+    font-weight: inherit;
   }
 
   .varPriceTag {

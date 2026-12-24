@@ -8,8 +8,10 @@ import {
   getVariationDisplayLabel,
   parsePriceToCents,
   resolveGradeAndSizePurchase,
+  resolveMoldePromoPricing,
 } from "../../lib/moldeUtils";
 import GradeSizeSelector from "./GradeSizeSelector";
+import MoldePriceDisplay from "./MoldePriceDisplay";
 
 import thumbBlazerRusso from "../../public/images/bio/molde_blazer_russo.webp";
 import thumbCamisa from "../../public/images/bio/molde_camisa_classica.webp";
@@ -151,6 +153,7 @@ function MoldeCardItem({ molde }) {
   const currentBuyUrl = currentVar?.buyUrl || molde.buyUrl;
   const currentSizes = currentVar?.sizes || currentVar?.name || molde.sizes;
   const currentPrice = currentVar?.price || molde.price;
+  const cardPricing = resolveMoldePromoPricing(molde, currentVar);
 
   const isStripe = (currentVar?.checkoutType || molde.checkoutType) === "stripe";
   const detailHref = `/moldes/${molde.id}`;
@@ -203,6 +206,16 @@ function MoldeCardItem({ molde }) {
   return (
     <S.ProductCard key={molde.id}>
       <S.CardMedia>
+        {(cardPricing.badgeLancamento || cardPricing.badgePromocao) && (
+          <div className="cardLabels">
+            {cardPricing.badgeLancamento && (
+              <span className="lblLaunch">Lançamento</span>
+            )}
+            {cardPricing.badgePromocao && (
+              <span className="lblPromo">Promoção</span>
+            )}
+          </div>
+        )}
         <Link href={detailHref} prefetch={false} style={{ display: "block", width: "100%", height: "100%" }}>
           <Image
             src={molde.image}
@@ -246,7 +259,12 @@ function MoldeCardItem({ molde }) {
               </span>
               {currentPrice && (
                 <span className="varPriceTag">
-                  {formatPriceDisplay(currentPrice, "R$ 37,00")}
+                  <MoldePriceDisplay
+                    molde={molde}
+                    variation={currentVar}
+                    compareClassName="varPriceCompare"
+                    currentClassName="varPriceCurrent"
+                  />
                 </span>
               )}
             </div>
@@ -294,7 +312,14 @@ function MoldeCardItem({ molde }) {
             <>
               {hasOptionGroups && !gradeSizeCatalog ? (
                 <Link href={detailHref} prefetch={false} className="btnBuy" style={{ textDecoration: "none" }}>
-                  Escolher Medidas ({formatPriceDisplay(currentPrice, "R$ 37,00")}) →
+                  Escolher Medidas (
+                  <MoldePriceDisplay
+                    molde={molde}
+                    variation={currentVar}
+                    compareClassName="btnPriceCompare"
+                    currentClassName="btnPriceCurrent"
+                  />
+                  ) →
                 </Link>
               ) : (
                 <button
@@ -307,7 +332,13 @@ function MoldeCardItem({ molde }) {
                     cursor: "pointer",
                   }}
                 >
-                  Adicionar ao carrinho · {formatPriceDisplay(currentPrice, "R$ 37,00")}
+                  Adicionar ao carrinho ·{" "}
+                  <MoldePriceDisplay
+                    molde={molde}
+                    variation={currentVar}
+                    compareClassName="btnPriceCompare"
+                    currentClassName="btnPriceCurrent"
+                  />
                 </button>
               )}
 

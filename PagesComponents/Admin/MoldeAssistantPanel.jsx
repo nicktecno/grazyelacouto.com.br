@@ -13,7 +13,7 @@ function readFileAsDataUri(file) {
   });
 }
 
-export default function MoldeAssistantPanel({ onApplyDraft }) {
+export default function MoldeAssistantPanel({ onApplyDraft, onPage = false }) {
   const [messages, setMessages] = useState([
     { role: "assistant", content: WELCOME },
   ]);
@@ -125,14 +125,25 @@ export default function MoldeAssistantPanel({ onApplyDraft }) {
     if (!pendingDraft) return;
     onApplyDraft(pendingDraft);
     setPendingDraft(null);
-    setMessages((prev) => [
-      ...prev,
-      {
-        role: "assistant",
-        content:
-          "Rascunho aplicado ao formulário abaixo. Revise os campos, anexe URLs de imagem/PDF se faltarem, e clique em Salvar Molde quando estiver pronto.",
-      },
-    ]);
+    if (!onPage) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content:
+            "Rascunho aplicado ao formulário abaixo. Revise os campos, anexe URLs de imagem/PDF se faltarem, e clique em Salvar Molde quando estiver pronto.",
+        },
+      ]);
+    } else {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content:
+            "Rascunho aplicado — o formulário de novo molde foi aberto para revisão e salvamento.",
+        },
+      ]);
+    }
   };
 
   const handleRequestAdjust = () => {
@@ -153,7 +164,7 @@ export default function MoldeAssistantPanel({ onApplyDraft }) {
     : "";
 
   return (
-    <S.MoldeAssistantBox>
+    <S.MoldeAssistantBox $onPage={onPage}>
       <div className="assistantHead">
         <h3>Assistente IA (Flow Haiku)</h3>
         <span className="hint">Resumo → aprovar → formulário</span>

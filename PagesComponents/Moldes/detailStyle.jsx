@@ -196,6 +196,28 @@ export const InfoColumn = styled.div`
       border-radius: 999px;
       border: 1px solid #f4d2d4;
     }
+
+    .badgeLaunch {
+      background: #1a1715;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+    }
+
+    .badgePromo {
+      background: #8f1a20;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+    }
   }
 
   h1 {
@@ -214,12 +236,27 @@ export const InfoColumn = styled.div`
   .priceBox {
     display: flex;
     align-items: baseline;
+    flex-wrap: wrap;
     gap: 0.75rem;
     margin-bottom: 1.2rem;
     padding-bottom: 1.15rem;
     border-bottom: 1px solid #f0e9df;
 
     .priceVal {
+      display: flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .priceCompare {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #9a8f84;
+      text-decoration: line-through;
+    }
+
+    .priceCurrent {
       font-size: 1.85rem;
       font-weight: 800;
       color: #8f1a20;
