@@ -46,9 +46,13 @@ export default function MoldeAssistantPanel({ onApplyDraft }) {
         if (!res.ok || !data.success) {
           throw new Error(data.error || "Erro no assistente");
         }
+        const suffix =
+          data.fallbackUsed && data.providerUsed === "gemini-flash-lite"
+            ? "\n\n_(Resposta via Gemini — fallback; Flow indisponível.)_"
+            : "";
         setMessages((prev) => [
           ...prev,
-          { role: "assistant", content: data.reply },
+          { role: "assistant", content: (data.reply || "") + suffix },
         ]);
         if (data.draft) setPendingDraft(data.draft);
       } catch (e) {

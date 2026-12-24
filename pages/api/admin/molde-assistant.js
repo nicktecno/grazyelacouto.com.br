@@ -1,5 +1,5 @@
 import { isAdminAuthenticated } from "../../../lib/adminAuth";
-import { chatWithFlowHaiku } from "../../../lib/ai/flowHaiku";
+import { chatMoldeAssistant } from "../../../lib/ai/moldeAssistantLlm";
 import {
   getMoldeAssistantSystemPrompt,
   parseMoldeDraftFromAssistant,
@@ -51,7 +51,7 @@ export default async function handler(req, res) {
         })),
     ];
 
-    const out = await chatWithFlowHaiku(apiMessages);
+    const out = await chatMoldeAssistant(apiMessages);
     const parsed = parseMoldeDraftFromAssistant(out.text);
 
     return res.status(200).json({
@@ -60,6 +60,8 @@ export default async function handler(req, res) {
       draft: parsed.draft,
       modelUsed: out.modelUsed,
       providerUsed: out.providerUsed,
+      fallbackUsed: Boolean(out.fallbackUsed),
+      fallbackReason: out.fallbackReason || undefined,
     });
   } catch (err) {
     console.error("molde-assistant:", err);
