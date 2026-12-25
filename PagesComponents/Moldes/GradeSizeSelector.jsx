@@ -126,7 +126,7 @@ export default function GradeSizeSelector({
                   title={v.name || label}
                 >
                   <span>{label}</span>
-                  {priceHint && compact && (
+                  {priceHint && !compact && (
                     <span className="pillPrice">{priceHint}</span>
                   )}
                 </button>

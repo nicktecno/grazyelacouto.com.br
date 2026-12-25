@@ -252,6 +252,7 @@ export default function MoldeDetalhe({ molde }) {
                 molde={molde}
                 variation={activeVariation}
                 className="priceVal"
+                layout="block"
                 compareClassName="priceCompare"
                 currentClassName="priceCurrent"
               />
@@ -390,14 +391,15 @@ export default function MoldeDetalhe({ molde }) {
                 <>
                   <button
                     type="button"
-                    className="btnPrimary"
+                    className="btnPrimary btnBuyStacked"
                     onClick={handleAddToCart}
                     disabled={combinationUnavailable || buyingNow}
                   >
-                    Adicionar ao carrinho ·{" "}
+                    <span className="btnBuyTitle">Adicionar ao carrinho</span>
                     <MoldePriceDisplay
                       molde={molde}
                       variation={activeVariation}
+                      layout="inline"
                       compareClassName="priceCompare"
                       currentClassName="priceCurrent"
                     />

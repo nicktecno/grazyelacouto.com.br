@@ -292,10 +292,14 @@ export const VariationSelector = styled.div`
   .varHeader {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
   }
 
   .varLabel {
+    flex: 1 1 9rem;
+    min-width: 0;
     font-family: var(--atelier-ui);
     font-size: 0.76rem;
     font-weight: 700;
@@ -334,6 +338,24 @@ export const VariationSelector = styled.div`
     font-size: 0.84rem;
     font-weight: 700;
     color: var(--atelier-accent);
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+
+  .moldePriceInline {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.4rem;
+    max-width: 100%;
+  }
+
+  .moldePriceBlock {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.55rem;
   }
 
   .varOptions {
@@ -484,6 +506,44 @@ export const CardBody = styled.div`
       border-radius: 4px;
       box-shadow: 0 4px 14px rgba(143, 26, 32, 0.2);
       transition: all 0.3s ease;
+      min-height: 3rem;
+      box-sizing: border-box;
+
+      &.btnBuyStacked {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        padding: 0.75rem 1rem;
+        letter-spacing: 0.08em;
+        line-height: 1.25;
+
+        .btnBuyTitle {
+          display: block;
+          font-size: 0.78rem;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.12em;
+        }
+
+        .moldePriceInline {
+          justify-content: center;
+          text-transform: none;
+          letter-spacing: normal;
+          font-size: 0.95rem;
+          font-weight: 800;
+        }
+
+        .btnPriceCompare {
+          color: rgba(255, 255, 255, 0.72);
+          font-size: 0.82rem;
+        }
+
+        .btnPriceCurrent {
+          color: #ffffff;
+          font-size: 1rem;
+        }
+      }
 
       &:hover {
         background: var(--atelier-accent-hover);

@@ -412,11 +412,12 @@ const gradeSizeShared = `
 
   .gsModeRow {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.55rem;
 
     &.compact {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.4rem;
     }
 
     ${customMedia.lessThan("mobile")`
@@ -497,22 +498,26 @@ const gradeSizeShared = `
       gap: 0.45rem;
 
       button {
-        padding: 0.5rem 0.85rem;
+        padding: 0.45rem 0.65rem;
         border-radius: 8px;
         border: 1px solid #d9cfc2;
         background: #faf8f5;
-        font-size: 0.86rem;
+        font-size: 0.82rem;
         font-weight: 600;
         cursor: pointer;
         display: inline-flex;
-        flex-direction: column;
+        flex-direction: row;
         align-items: center;
-        gap: 0.1rem;
+        justify-content: center;
+        flex-wrap: nowrap;
+        gap: 0.35rem;
+        min-width: 2.5rem;
 
         .pillPrice {
           font-size: 0.68rem;
           font-weight: 700;
           color: #7a5d2e;
+          white-space: nowrap;
         }
 
         &.active {
@@ -536,14 +541,55 @@ export const GradeSizeBlock = styled.div`
 export const CompactGradeSize = styled.div`
   ${gradeSizeShared}
   margin-bottom: 0.85rem;
+  padding: 0.65rem 0.7rem;
+  background: #faf7f2;
+  border: 1px solid #eee5da;
+  border-radius: 8px;
+
+  .gsHeader {
+    margin-bottom: 0.5rem;
+  }
 
   .gsKicker {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     letter-spacing: 0.1em;
   }
 
   .gsModeRow.compact .gsModeCard {
-    padding: 0.6rem 0.7rem;
+    padding: 0.55rem 0.6rem;
+    min-width: 0;
+
+    .gsModeTitle {
+      font-size: 0.78rem;
+      line-height: 1.2;
+    }
+
+    .gsModeSub {
+      font-size: 0.68rem;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .gsModePrice {
+      font-size: 0.76rem;
+      margin-top: 0.15rem;
+    }
+  }
+
+  .gsSizesWrap {
+    margin-top: 0.65rem;
+
+    .pills {
+      gap: 0.35rem;
+    }
+
+    .pills button {
+      padding: 0.38rem 0.55rem;
+      font-size: 0.76rem;
+    }
   }
 `;
 
@@ -593,6 +639,20 @@ export const ActionsStack = styled.div`
   gap: 0.65rem;
   margin-top: 1.25rem;
 
+  .moldePriceInline {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.45rem;
+  }
+
+  .moldePriceBlock {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.55rem;
+  }
+
   .btnPrimary {
     width: 100%;
     padding: 0.95rem 1.25rem;
@@ -602,6 +662,34 @@ export const ActionsStack = styled.div`
     border-radius: 9px;
     font-size: 0.98rem;
     font-weight: 700;
+
+    &.btnBuyStacked {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.28rem;
+      padding: 0.8rem 1rem;
+
+      .btnBuyTitle {
+        font-size: 0.88rem;
+        font-weight: 700;
+      }
+
+      .moldePriceInline {
+        justify-content: center;
+        font-size: 1rem;
+        font-weight: 800;
+      }
+
+      .priceCompare {
+        color: rgba(255, 255, 255, 0.75);
+        font-size: 0.88rem;
+      }
+
+      .priceCurrent {
+        color: #fff;
+      }
+    }
     cursor: pointer;
     transition: all 0.2s ease;
     text-align: center;

@@ -262,6 +262,7 @@ function MoldeCardItem({ molde }) {
                   <MoldePriceDisplay
                     molde={molde}
                     variation={currentVar}
+                    layout="inline"
                     compareClassName="varPriceCompare"
                     currentClassName="varPriceCurrent"
                   />
@@ -311,20 +312,25 @@ function MoldeCardItem({ molde }) {
           {isStripe ? (
             <>
               {hasOptionGroups && !gradeSizeCatalog ? (
-                <Link href={detailHref} prefetch={false} className="btnBuy" style={{ textDecoration: "none" }}>
-                  Escolher Medidas (
+                <Link
+                  href={detailHref}
+                  prefetch={false}
+                  className="btnBuy btnBuyStacked"
+                  style={{ textDecoration: "none" }}
+                >
+                  <span className="btnBuyTitle">Escolher medidas</span>
                   <MoldePriceDisplay
                     molde={molde}
                     variation={currentVar}
+                    layout="inline"
                     compareClassName="btnPriceCompare"
                     currentClassName="btnPriceCurrent"
                   />
-                  ) →
                 </Link>
               ) : (
                 <button
                   type="button"
-                  className="btnBuy"
+                  className="btnBuy btnBuyStacked"
                   onClick={handleAddToCart}
                   disabled={loadingCheckout}
                   style={{
@@ -332,10 +338,11 @@ function MoldeCardItem({ molde }) {
                     cursor: "pointer",
                   }}
                 >
-                  Adicionar ao carrinho ·{" "}
+                  <span className="btnBuyTitle">Adicionar ao carrinho</span>
                   <MoldePriceDisplay
                     molde={molde}
                     variation={currentVar}
+                    layout="inline"
                     compareClassName="btnPriceCompare"
                     currentClassName="btnPriceCurrent"
                   />
