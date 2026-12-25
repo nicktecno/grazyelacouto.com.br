@@ -364,6 +364,23 @@ export const VariationSelector = styled.div`
     gap: 0.45rem;
   }
 
+  &.rangeBands .varOptions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  &.rangeBands button {
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  &.rangeBands .varName {
+    flex: 1;
+    min-width: 0;
+  }
+
   button {
     display: inline-flex;
     align-items: center;

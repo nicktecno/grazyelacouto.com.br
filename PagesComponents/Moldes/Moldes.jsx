@@ -9,6 +9,7 @@ import {
   getMoldeCardSizesCaption,
   getVariationPillLabel,
   getVariationStorefrontLabel,
+  moldeUsesRangeBandVariations,
   parsePriceToCents,
   resolveGradeAndSizePurchase,
   resolveMoldePromoPricing,
@@ -155,6 +156,7 @@ function MoldeCardItem({ molde }) {
     : null;
   const currentBuyUrl = currentVar?.buyUrl || molde.buyUrl;
   const cardSizesCaption = getMoldeCardSizesCaption(molde, gradeSizeCatalog);
+  const rangeBandProduct = hasVars && moldeUsesRangeBandVariations(molde);
   const currentPrice = currentVar?.price || molde.price;
   const cardPricing = resolveMoldePromoPricing(molde, currentVar);
 
@@ -255,10 +257,14 @@ function MoldeCardItem({ molde }) {
         )}
 
         {hasVars && !gradeSizeCatalog && (
-          <S.VariationSelector>
+          <S.VariationSelector className={rangeBandProduct ? "rangeBands" : ""}>
             <div className="varHeader">
               <span className="varLabel">
-                {hasOptionGroups ? "Medidas / opções disponíveis:" : "Variações disponíveis:"}
+                {rangeBandProduct
+                  ? "Faixas de tamanho:"
+                  : hasOptionGroups
+                  ? "Medidas / opções disponíveis:"
+                  : "Variações disponíveis:"}
               </span>
               {currentPrice && (
                 <span className="varPriceTag">
@@ -282,8 +288,7 @@ function MoldeCardItem({ molde }) {
                   title={v.sizes || v.name}
                 >
                   <span className="varName">
-                    {getVariationStorefrontLabel(v, molde, { compact: true }) ||
-                      v.name}
+                    {getVariationStorefrontLabel(v, molde) || v.name}
                   </span>
                   {v.badge && <span className="varBadge">{v.badge}</span>}
                 </button>

@@ -6,6 +6,7 @@ import {
   getVariationDisplayLabel,
   getVariationPillLabel,
   getVariationStorefrontLabel,
+  moldeUsesRangeBandVariations,
   matchVariationByOptions,
   parsePriceToCents,
   formatMoldeSizeRangeLabel,
@@ -88,6 +89,7 @@ export default function MoldeDetalhe({ molde }) {
     () => resolveGradeAndSizePurchase(molde),
     [molde]
   );
+  const rangeBandProduct = hasVariations && moldeUsesRangeBandVariations(molde);
 
   const [gradeSizeVariation, setGradeSizeVariation] = useState(null);
 
@@ -342,9 +344,13 @@ export default function MoldeDetalhe({ molde }) {
 
             {/* SELETOR DE VARIAÇÕES SIMPLES (SEM GRUPOS) */}
             {hasVariations && !gradeSizeCatalog && optionGroups.length === 0 && (
-              <S.OptionBlock>
+              <S.OptionBlock className={rangeBandProduct ? "rangeBands" : ""}>
                 <div className="optHeader">
-                  <label>Escolha a Opção / Tamanho</label>
+                  <label>
+                    {rangeBandProduct
+                      ? "Escolha a faixa de tamanho"
+                      : "Escolha a Opção / Tamanho"}
+                  </label>
                   <span className="selectedVal">
                     {getVariationStorefrontLabel(activeVariation, molde, {
                       forSelect: true,

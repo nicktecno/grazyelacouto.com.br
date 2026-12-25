@@ -7,6 +7,10 @@ const {
   formatMoldeSizeRangeLabel,
   normalizeSizeRangeCopy,
   getGradeStorefrontLabel,
+  buildGradeSizeCatalog,
+  moldeUsesRangeBandVariations,
+  getVariationRangeBandLabel,
+  getMoldeCardSizesCaption,
 } = require("../lib/moldeUtils.js");
 
 test("detecta grade completa + tamanhos avulsos", () => {
@@ -92,6 +96,35 @@ test("isGradeCompleteVariation", () => {
   assert.ok(!isGradeCompleteVariation({ name: "Tamanho 42" }));
 });
 
+test("produto por faixas (corset) não ativa grade+avulso", () => {
+  const molde = {
+    hasVariations: true,
+    sizes: "PP ao GG",
+    variations: [
+      {
+        id: "v1",
+        name: "Tamanho pp a p",
+        sizes: "Tamanho 38-40",
+        price: "24.90",
+      },
+      {
+        id: "v2",
+        name: "Tamanho m a g",
+        sizes: "Tamanho 42-44",
+        price: "24.90",
+      },
+    ],
+  };
+  assert.ok(moldeUsesRangeBandVariations(molde));
+  assert.equal(
+    getVariationRangeBandLabel(molde.variations[0]),
+    "Tamanho pp a p"
+  );
+  assert.equal(buildGradeSizeCatalog(molde), null);
+  assert.equal(resolveGradeAndSizePurchase(molde), null);
+  assert.match(getMoldeCardSizesCaption(molde, null), /pp a p/);
+});
+
 test("getVariationPillLabel ignora preço e prioriza letra/numeração", () => {
   assert.equal(getVariationPillLabel({ name: "37.00", sizes: "M" }), "M");
   assert.equal(
@@ -102,4 +135,11 @@ test("getVariationPillLabel ignora preço e prioriza letra/numeração", () => {
     "GG"
   );
   assert.equal(getVariationPillLabel({ name: "Tamanho 42", sizes: "42" }), "42");
+});
+
+test("normalizeSizeRangeCopy com hífen no campo Tamanho", () => {
+  assert.equal(
+    normalizeSizeRangeCopy("Tamanho 38-40"),
+    "Tamanho 38 ao 40"
+  );
 });
