@@ -862,6 +862,8 @@ export default function AdminMoldes() {
             },
           ],
           price: prev.price || "",
+          compareAtPrice: "",
+          promoEnabled: false,
           badge: "",
         },
       ],
@@ -1590,6 +1592,21 @@ export default function AdminMoldes() {
                         </S.FormGroup>
                       )}
                     </S.FormRow>
+                    {formData.promoEnabled && formData.hasVariations && (
+                      <p
+                        style={{
+                          margin: "-0.35rem 0 0.75rem",
+                          fontSize: "0.76rem",
+                          color: "#6b6155",
+                          lineHeight: 1.45,
+                        }}
+                      >
+                        Com variações ativas, marque o promocional em{" "}
+                        <strong>cada variação</strong> (grade e tamanhos têm
+                        “de” diferentes). O bloco acima vale só para produto sem
+                        variação.
+                      </p>
+                    )}
                     <S.FormRow>
                       <S.FormGroup>
                         <label className="checkRow" htmlFor="molde-badge-lancamento">
@@ -2381,6 +2398,49 @@ export default function AdminMoldes() {
                                 />
                               </S.FormGroup>
                             </div>
+
+                            {formData.checkoutType === "stripe" && (
+                              <div
+                                className="varFields"
+                                style={{ marginTop: "0.15rem" }}
+                              >
+                                <S.FormGroup>
+                                  <label className="checkRow">
+                                    <input
+                                      type="checkbox"
+                                      checked={Boolean(v.promoEnabled)}
+                                      onChange={(e) =>
+                                        handleUpdateVariation(
+                                          vIdx,
+                                          "promoEnabled",
+                                          e.target.checked
+                                        )
+                                      }
+                                    />
+                                    Preço promocional nesta opção
+                                  </label>
+                                </S.FormGroup>
+                                {v.promoEnabled && (
+                                  <S.FormGroup>
+                                    <label>Preço original — “de” (R$)</label>
+                                    <input
+                                      type="number"
+                                      step="0.01"
+                                      min="1"
+                                      placeholder="Ex: grade 159,90 · avulso 49,90"
+                                      value={v.compareAtPrice || ""}
+                                      onChange={(e) =>
+                                        handleUpdateVariation(
+                                          vIdx,
+                                          "compareAtPrice",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </S.FormGroup>
+                                )}
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>

@@ -12,6 +12,7 @@ const {
   moldeUsesRangeBandVariations,
   getVariationRangeBandLabel,
   getMoldeCardSizesCaption,
+  resolveMoldePromoPricing,
 } = require("../lib/moldeUtils.js");
 
 test("detecta grade completa + tamanhos avulsos", () => {
@@ -197,6 +198,45 @@ test("catálogo ordena faixas numéricas (38 antes de 50)", () => {
     catalog.sizeVariations.map((v) => v.id),
     ["v38", "v42", "v46", "v50"]
   );
+});
+
+test("preço promocional é por variação (não mistura grade com avulso)", () => {
+  const molde = {
+    hasVariations: true,
+    promoEnabled: true,
+    compareAtPrice: "159.90",
+    price: "24.90",
+    variations: [
+      {
+        id: "g",
+        name: "Grade Completa",
+        price: "24.90",
+        promoEnabled: true,
+        compareAtPrice: "159.90",
+      },
+      {
+        id: "s",
+        name: "Tamanho 38 a 40",
+        price: "24.90",
+        promoEnabled: true,
+        compareAtPrice: "49.90",
+      },
+    ],
+  };
+  const gradePromo = resolveMoldePromoPricing(molde, molde.variations[0]);
+  assert.equal(gradePromo.compareRaw, "159.90");
+  assert.ok(gradePromo.showPromo);
+
+  const unitPromo = resolveMoldePromoPricing(molde, molde.variations[1]);
+  assert.equal(unitPromo.compareRaw, "49.90");
+  assert.ok(unitPromo.showPromo);
+
+  const unitPlain = resolveMoldePromoPricing(molde, {
+    id: "n",
+    price: "24.90",
+    promoEnabled: false,
+  });
+  assert.ok(!unitPlain.showPromo);
 });
 
 test("normalizeSizeRangeCopy com hífen no campo Tamanho", () => {

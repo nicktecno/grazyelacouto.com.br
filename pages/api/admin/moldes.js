@@ -145,6 +145,10 @@ export default async function handler(req, res) {
                 selectedOptions,
                 buyUrl: String(v.buyUrl || buyUrl || "").trim(),
                 price: v.price ? String(v.price).trim() : cleanPrice,
+                compareAtPrice: v.compareAtPrice
+                  ? String(v.compareAtPrice).trim()
+                  : "",
+                promoEnabled: Boolean(v.promoEnabled),
                 badge: v.badge ? String(v.badge).trim() : "",
                 files: varFiles,
                 pdfFile: varFiles[0]?.url || (v.pdfFile ? String(v.pdfFile).trim() : cleanPdfFile),
