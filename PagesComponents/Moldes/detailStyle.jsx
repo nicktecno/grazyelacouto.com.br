@@ -8,12 +8,29 @@ const customMedia = generateMedia({
   mobile: "576px",
 });
 
+/** Texto com medidas/preços — evita numerais “tortos” de serifas (Georgia). */
+const uiNumericCopy = `
+  font-family: var(--atelier-ui);
+  font-variant-numeric: lining-nums proportional-nums;
+  font-feature-settings: "lnum" 1, "pnum" 1;
+`;
+
+const uiPriceCopy = `
+  font-family: var(--atelier-ui);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+`;
+
 export const Page = styled.div`
+  --atelier-ui: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --atelier-body: Georgia, "Cormorant Garamond", serif;
+
   min-height: 85vh;
   background: #faf8f5;
   color: #1a1715;
   padding: 2rem 1.25rem 5rem;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "DM Sans", sans-serif;
+  font-family: var(--atelier-ui);
 `;
 
 export const Container = styled.div`
@@ -250,6 +267,7 @@ export const InfoColumn = styled.div`
     }
 
     .priceCompare {
+      ${uiPriceCopy}
       font-size: 1.15rem;
       font-weight: 600;
       color: #9a8f84;
@@ -257,6 +275,7 @@ export const InfoColumn = styled.div`
     }
 
     .priceCurrent {
+      ${uiPriceCopy}
       font-size: 1.85rem;
       font-weight: 800;
       color: #8f1a20;
@@ -292,7 +311,7 @@ export const SpecQuickGrid = styled.div`
 
   .label {
     display: block;
-    font-family: var(--atelier-ui, "DM Sans", sans-serif);
+    font-family: var(--atelier-ui);
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.14em;
@@ -302,8 +321,9 @@ export const SpecQuickGrid = styled.div`
   }
 
   .value {
-    font-family: var(--atelier-body, Georgia, serif);
+    ${uiNumericCopy}
     font-size: 0.9rem;
+    font-weight: 600;
     line-height: 1.45;
     color: #3a322a;
   }
@@ -327,6 +347,7 @@ export const OptionBlock = styled.div`
     }
 
     .selectedVal {
+      ${uiNumericCopy}
       font-size: 0.84rem;
       font-weight: 700;
       color: #8f1a20;
@@ -339,6 +360,7 @@ export const OptionBlock = styled.div`
     gap: 0.5rem;
 
     button {
+      ${uiNumericCopy}
       padding: 0.55rem 0.95rem;
       border-radius: 8px;
       border: 1px solid #d9cfc2;
@@ -444,12 +466,14 @@ const gradeSizeShared = `
     }
 
     .gsModeSub {
+      ${uiNumericCopy}
       font-size: 0.78rem;
       line-height: 1.35;
       color: #6b6155;
     }
 
     .gsModePrice {
+      ${uiPriceCopy}
       margin-top: 0.25rem;
       font-size: 0.86rem;
       font-weight: 800;
@@ -486,6 +510,7 @@ const gradeSizeShared = `
       }
 
       .selectedVal {
+        ${uiNumericCopy}
         font-size: 0.84rem;
         font-weight: 700;
         color: #8f1a20;
@@ -498,6 +523,7 @@ const gradeSizeShared = `
       gap: 0.45rem;
 
       button {
+        ${uiNumericCopy}
         padding: 0.45rem 0.65rem;
         border-radius: 8px;
         border: 1px solid #d9cfc2;
@@ -514,6 +540,7 @@ const gradeSizeShared = `
         min-width: 2.5rem;
 
         .pillPrice {
+          ${uiPriceCopy}
           font-size: 0.68rem;
           font-weight: 700;
           color: #7a5d2e;
@@ -598,6 +625,7 @@ export const CompactGradeSize = styled.div`
     gap: 0.35rem;
 
     .gsRangeHint {
+      ${uiNumericCopy}
       margin: 0;
       font-size: 0.72rem;
       line-height: 1.35;
@@ -614,6 +642,7 @@ export const CompactGradeSize = styled.div`
     }
 
     select {
+      ${uiNumericCopy}
       width: 100%;
       padding: 0.5rem 0.65rem;
       border-radius: 6px;
@@ -622,7 +651,6 @@ export const CompactGradeSize = styled.div`
       font-size: 0.82rem;
       font-weight: 600;
       color: #1a1715;
-      font-family: inherit;
     }
   }
 `;
