@@ -591,6 +591,32 @@ export const CompactGradeSize = styled.div`
       font-size: 0.76rem;
     }
   }
+
+  .gsCompactSelect {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+
+    label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #5c5349;
+    }
+
+    select {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid #d9cfc2;
+      background: #fff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #1a1715;
+      font-family: inherit;
+    }
+  }
 `;
 
 export const IncludedFilesBox = styled.div`

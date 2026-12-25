@@ -5,6 +5,7 @@ import {
   formatPriceDisplay,
   getVariationDisplayLabel,
   getVariationPillLabel,
+  getVariationStorefrontLabel,
   matchVariationByOptions,
   parsePriceToCents,
   resolveGradeAndSizePurchase,
@@ -332,7 +333,9 @@ export default function MoldeDetalhe({ molde }) {
                 <div className="optHeader">
                   <label>Escolha a Opção / Tamanho</label>
                   <span className="selectedVal">
-                    {getVariationPillLabel(activeVariation) ||
+                    {getVariationStorefrontLabel(activeVariation, molde, {
+                      forSelect: true,
+                    }) ||
                       activeVariation?.name ||
                       ""}
                   </span>
@@ -345,7 +348,9 @@ export default function MoldeDetalhe({ molde }) {
                       className={selectedVarIdx === idx ? "active" : ""}
                       onClick={() => setSelectedVarIdx(idx)}
                     >
-                      <span>{getVariationPillLabel(v) || v.name}</span>
+                      <span>
+                        {getVariationStorefrontLabel(v, molde) || v.name}
+                      </span>
                       {v.badge && <span className="pillBadge">{v.badge}</span>}
                     </button>
                   ))}

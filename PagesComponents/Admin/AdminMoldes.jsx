@@ -723,6 +723,65 @@ export default function AdminMoldes() {
     showToast(`${combos.length} combinações geradas! Agora suba os PDFs de cada uma.`);
   };
 
+  /** Grade completa + tamanhos em letras (PP ao GG) */
+  const handleApplyLetterGradePreset = () => {
+    const letters = ["PP", "P", "M", "G", "GG"];
+    const gradeLabel =
+      formData.sizes?.trim() || "Tamanhos PP ao GG";
+    const basePrice = formData.price || "37.00";
+    const ts = Date.now();
+    const fileTemplate = () => [
+      {
+        id: "file-1",
+        type: "a4",
+        label: "Molde PDF (A4)",
+        url: "",
+        key: "",
+        filename: "",
+      },
+    ];
+
+    const gradeVar = {
+      id: `var-grade-${ts}`,
+      name: "Grade Completa",
+      sizes: gradeLabel,
+      selectedOptions: { Formato: "Grade Completa" },
+      buyUrl: formData.buyUrl || "",
+      pdfFile: "",
+      files: fileTemplate(),
+      price: basePrice,
+      badge: "Mais vendido",
+    };
+
+    const sizeVars = letters.map((letter, idx) => ({
+      id: `var-${letter}-${ts}-${idx}`,
+      name: letter,
+      sizes: letter,
+      selectedOptions: { Formato: "Tamanho avulso", Tamanho: letter },
+      buyUrl: formData.buyUrl || "",
+      pdfFile: "",
+      files: fileTemplate(),
+      price: basePrice,
+      badge: "",
+    }));
+
+    setFormData((prev) => ({
+      ...prev,
+      sizes: /pp|gg|letra/i.test(gradeLabel)
+        ? gradeLabel
+        : "Tamanhos PP ao GG",
+      hasVariations: true,
+      variationUi: "grade_and_sizes",
+      optionGroups: [],
+      variations: [gradeVar, ...sizeVars],
+    }));
+
+    showToast(
+      "Preset letras (PP–GG) aplicado. Ajuste a grade principal se precisar.",
+      "success"
+    );
+  };
+
   /** Preset estilo Inaá: Grade completa + tamanhos 36–54 separados */
   const handleApplyGradeSizePreset = () => {
     const sizeNumbers = ["36", "38", "40", "42", "44", "46", "48", "50", "52", "54"];
@@ -2152,7 +2211,23 @@ export default function AdminMoldes() {
                               cursor: "pointer",
                             }}
                           >
-                            📐 Grade completa + tamanhos avulsos
+                            📐 Grade + numeração (36–54)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleApplyLetterGradePreset}
+                            style={{
+                              padding: "0.5rem 0.95rem",
+                              background: "#5c5349",
+                              border: "none",
+                              color: "#ffffff",
+                              borderRadius: "6px",
+                              fontSize: "0.8rem",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            📐 Grade + letras (PP–GG)
                           </button>
                         </div>
                         <p style={{ margin: 0, fontSize: "0.76rem", color: "#6b6155" }}>

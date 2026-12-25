@@ -6,7 +6,9 @@ import { useCart } from "../../context/CartContext";
 import {
   formatPriceDisplay,
   getVariationDisplayLabel,
+  getMoldeCardSizesCaption,
   getVariationPillLabel,
+  getVariationStorefrontLabel,
   parsePriceToCents,
   resolveGradeAndSizePurchase,
   resolveMoldePromoPricing,
@@ -152,7 +154,11 @@ function MoldeCardItem({ molde }) {
       : molde.variations[selectedVarIndex]
     : null;
   const currentBuyUrl = currentVar?.buyUrl || molde.buyUrl;
-  const currentSizes = currentVar?.sizes || currentVar?.name || molde.sizes;
+  const cardSizesCaption = getMoldeCardSizesCaption(
+    molde,
+    gradeSizeCatalog,
+    currentVar
+  );
   const currentPrice = currentVar?.price || molde.price;
   const cardPricing = resolveMoldePromoPricing(molde, currentVar);
 
@@ -232,7 +238,7 @@ function MoldeCardItem({ molde }) {
       <S.CardBody>
         <div className="metaRow">
           <span className="category">{molde.category}</span>
-          <span className="sizes">{currentSizes}</span>
+          <span className="sizes">{cardSizesCaption}</span>
         </div>
 
         <h2>
@@ -280,7 +286,8 @@ function MoldeCardItem({ molde }) {
                   title={v.sizes || v.name}
                 >
                   <span className="varName">
-                    {getVariationPillLabel(v) || v.name}
+                    {getVariationStorefrontLabel(v, molde, { compact: true }) ||
+                      v.name}
                   </span>
                   {v.badge && <span className="varBadge">{v.badge}</span>}
                 </button>

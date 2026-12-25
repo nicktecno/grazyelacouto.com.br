@@ -433,7 +433,12 @@ export const CardBody = styled.div`
     .sizes {
       color: var(--atelier-graphite);
       font-weight: 600;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.04em;
+      text-transform: none;
+      text-align: right;
+      max-width: 55%;
+      line-height: 1.35;
+      font-size: 0.72rem;
     }
   }
 

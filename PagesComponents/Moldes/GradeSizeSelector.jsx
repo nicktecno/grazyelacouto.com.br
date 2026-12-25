@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   formatPriceDisplay,
-  getVariationPillLabel,
+  getMoldeSizeScaleKind,
+  getVariationStorefrontLabel,
   parsePriceToCents,
 } from "../../lib/moldeUtils";
 import * as S from "./detailStyle";
@@ -18,6 +19,7 @@ export default function GradeSizeSelector({
 }) {
   const gradeVar = catalog.gradeVariation;
   const sizeVars = catalog.sizeVariations;
+  const scaleKind = useMemo(() => getMoldeSizeScaleKind(molde), [molde]);
 
   const initialMode = useMemo(() => {
     if (
@@ -49,15 +51,23 @@ export default function GradeSizeSelector({
     onSelectVariation(found);
   }, [mode, sizeVarId, gradeVar, sizeVars, onSelectVariation]);
 
-  const gradePrice =
-    gradeVar?.price || molde?.price || "";
+  const gradePrice = gradeVar?.price || molde?.price || "";
   const sampleSizePrice =
     sizeVars.find((v) => v.id === sizeVarId)?.price ||
     sizeVars[0]?.price ||
     molde?.price ||
     "";
 
+  const singleModeSub =
+    scaleKind === "letter"
+      ? "Uma letra da grade (P, M, GG…)"
+      : "Um tamanho da grade";
+
   const Block = compact ? S.CompactGradeSize : S.GradeSizeBlock;
+  const selectId = `gs-size-${molde?.id || "molde"}`;
+
+  const selectedVar =
+    sizeVars.find((v) => v.id === sizeVarId) || sizeVars[0] || null;
 
   return (
     <Block>
@@ -91,7 +101,9 @@ export default function GradeSizeSelector({
           onClick={() => setMode("single")}
         >
           <span className="gsModeTitle">{catalog.singleTitle}</span>
-          <span className="gsModeSub">Somente o tamanho selecionado</span>
+          <span className="gsModeSub">
+            {compact ? singleModeSub : "Somente o tamanho selecionado"}
+          </span>
           {sampleSizePrice && !compact && (
             <span className="gsModePrice">
               {formatPriceDisplay(sampleSizePrice, "")}
@@ -102,37 +114,66 @@ export default function GradeSizeSelector({
 
       {mode === "single" && (
         <div className="gsSizesWrap">
-          <div className="optHeader">
-            <label>Tamanho</label>
-            <span className="selectedVal">
-              {getVariationPillLabel(
-                sizeVars.find((v) => v.id === sizeVarId) || sizeVars[0]
-              )}
-            </span>
-          </div>
-          <div className="pills">
-            {sizeVars.map((v) => {
-              const label = getVariationPillLabel(v) || v.name || "";
-              const active = v.id === sizeVarId;
-              const priceHint = v.price
-                ? formatPriceDisplay(v.price, "")
-                : null;
-              return (
-                <button
-                  key={v.id || label}
-                  type="button"
-                  className={active ? "active" : ""}
-                  onClick={() => setSizeVarId(v.id)}
-                  title={v.name || label}
-                >
-                  <span>{label}</span>
-                  {priceHint && !compact && (
-                    <span className="pillPrice">{priceHint}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          {compact ? (
+            <div className="gsCompactSelect">
+              <label htmlFor={selectId}>
+                {scaleKind === "letter" ? "Letra" : "Tamanho"}
+              </label>
+              <select
+                id={selectId}
+                value={sizeVarId}
+                onChange={(e) => setSizeVarId(e.target.value)}
+              >
+                {sizeVars.map((v) => {
+                  const label =
+                    getVariationStorefrontLabel(v, molde, {
+                      forSelect: true,
+                      compact: true,
+                    }) || v.name;
+                  return (
+                    <option key={v.id || label} value={v.id}>
+                      {label}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          ) : (
+            <>
+              <div className="optHeader">
+                <label>{scaleKind === "letter" ? "Letra" : "Tamanho"}</label>
+                <span className="selectedVal">
+                  {getVariationStorefrontLabel(selectedVar, molde, {
+                    forSelect: true,
+                  })}
+                </span>
+              </div>
+              <div className="pills">
+                {sizeVars.map((v) => {
+                  const label =
+                    getVariationStorefrontLabel(v, molde) || v.name || "";
+                  const active = v.id === sizeVarId;
+                  const priceHint = v.price
+                    ? formatPriceDisplay(v.price, "")
+                    : null;
+                  return (
+                    <button
+                      key={v.id || label}
+                      type="button"
+                      className={active ? "active" : ""}
+                      onClick={() => setSizeVarId(v.id)}
+                      title={v.name || label}
+                    >
+                      <span>{label}</span>
+                      {priceHint && (
+                        <span className="pillPrice">{priceHint}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       )}
     </Block>
@@ -150,8 +191,5 @@ export function variationFromGradeSizeState(catalog, mode, sizeVarId) {
 }
 
 export function gradeSizePriceCents(variation, molde, fallback = 3700) {
-  return parsePriceToCents(
-    variation?.price || molde?.price,
-    fallback
-  );
+  return parsePriceToCents(variation?.price || molde?.price, fallback);
 }
