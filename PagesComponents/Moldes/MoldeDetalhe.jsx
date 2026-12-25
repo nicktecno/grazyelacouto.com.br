@@ -8,6 +8,7 @@ import {
   getVariationStorefrontLabel,
   matchVariationByOptions,
   parsePriceToCents,
+  formatMoldeSizeRangeLabel,
   resolveGradeAndSizePurchase,
 } from "../../lib/moldeUtils";
 import GradeSizeSelector from "./GradeSizeSelector";
@@ -268,7 +269,8 @@ export default function MoldeDetalhe({ molde }) {
                 <div>
                   <span className="label">Grade</span>
                   <span className="value">
-                    {gradeSizeCatalog?.gradeSubtitle || molde.sizes}
+                    {formatMoldeSizeRangeLabel(molde, gradeSizeCatalog) ||
+                      molde.sizes}
                   </span>
                 </div>
                 <div>
@@ -294,6 +296,16 @@ export default function MoldeDetalhe({ molde }) {
             {/* SELETORES DE PERSONALIZAÇÃO LIVRE (GRUPOS DE OPÇÕES) */}
             {hasVariations && !gradeSizeCatalog && optionGroups.length > 0 && (
               <div>
+                <p
+                  style={{
+                    margin: "0 0 0.75rem",
+                    fontSize: "0.88rem",
+                    fontWeight: 700,
+                    color: "#3a322a",
+                  }}
+                >
+                  {formatMoldeSizeRangeLabel(molde)}
+                </p>
                 {optionGroups.map((group) => (
                   <S.OptionBlock key={group.id || group.name}>
                     <div className="optHeader">

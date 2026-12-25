@@ -5,8 +5,8 @@ import {
   slugify,
 } from "../../../lib/moldesStorage";
 import {
+  buildGradeSizeCatalog,
   normalizeFilesArray,
-  resolveGradeAndSizePurchase,
 } from "../../../lib/moldeUtils";
 
 function cleanOptionGroups(rawGroups) {
@@ -164,16 +164,16 @@ export default async function handler(req, res) {
 
       const hasVarFlag = Boolean(hasVariations && cleanVariations.length > 0);
       let resolvedVariationUi = "";
-      if (variationUi === "default") {
-        resolvedVariationUi = "default";
-      } else if (
-        resolveGradeAndSizePurchase({
-          hasVariations: hasVarFlag,
-          variations: cleanVariations,
-          sizes: sizes || "",
-        })
-      ) {
+      const gradeCatalog = buildGradeSizeCatalog({
+        hasVariations: hasVarFlag,
+        variations: cleanVariations,
+        sizes: sizes || "",
+        optionGroups: hasVarFlag ? normalizedGroups : [],
+      });
+      if (gradeCatalog) {
         resolvedVariationUi = "grade_and_sizes";
+      } else if (variationUi === "default") {
+        resolvedVariationUi = "default";
       }
 
       const moldeData = {

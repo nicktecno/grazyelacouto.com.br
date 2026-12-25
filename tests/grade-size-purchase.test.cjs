@@ -26,6 +26,29 @@ test("detecta grade completa + tamanhos avulsos", () => {
   assert.match(catalog.gradeSubtitle, /54|40/);
 });
 
+test("grade manual (Grade Completa + tamanhos 38 ao 54) ativa layout de escala", () => {
+  const molde = {
+    hasVariations: true,
+    variationUi: "default",
+    sizes: "Tamanhos 38 ao 54",
+    variations: [
+      {
+        id: "g1",
+        name: "Grade Completa",
+        sizes: "Tamanhos 38 ao 54",
+        price: "110.00",
+      },
+      { id: "s38", name: "38", sizes: "38" },
+      { id: "s40", name: "40", sizes: "40" },
+    ],
+  };
+  const catalog = resolveGradeAndSizePurchase(molde);
+  assert.ok(catalog);
+  assert.equal(catalog.gradeVariation.name, "Grade Completa");
+  assert.match(catalog.gradeSubtitle, /38/);
+  assert.match(catalog.gradeSubtitle, /ao/i);
+});
+
 test("formatMoldeSizeRangeLabel calcula faixa a partir do preset numérico", () => {
   const molde = {
     sizes: "38",
