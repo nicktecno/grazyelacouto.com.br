@@ -3,6 +3,7 @@ const assert = require("node:assert");
 const {
   resolveGradeAndSizePurchase,
   isGradeCompleteVariation,
+  getVariationPillLabel,
 } = require("../lib/moldeUtils.js");
 
 test("detecta grade completa + tamanhos avulsos", () => {
@@ -25,4 +26,16 @@ test("detecta grade completa + tamanhos avulsos", () => {
 test("isGradeCompleteVariation", () => {
   assert.ok(isGradeCompleteVariation({ name: "Grade Completa (PP ao GG)" }));
   assert.ok(!isGradeCompleteVariation({ name: "Tamanho 42" }));
+});
+
+test("getVariationPillLabel ignora preço e prioriza letra/numeração", () => {
+  assert.equal(getVariationPillLabel({ name: "37.00", sizes: "M" }), "M");
+  assert.equal(
+    getVariationPillLabel({
+      name: "Tamanho: GG",
+      selectedOptions: { Tamanho: "GG" },
+    }),
+    "GG"
+  );
+  assert.equal(getVariationPillLabel({ name: "Tamanho 42", sizes: "42" }), "42");
 });

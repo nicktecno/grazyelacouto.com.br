@@ -4,6 +4,7 @@ import { useCart } from "../../context/CartContext";
 import {
   formatPriceDisplay,
   getVariationDisplayLabel,
+  getVariationPillLabel,
   matchVariationByOptions,
   parsePriceToCents,
   resolveGradeAndSizePurchase,
@@ -331,7 +332,9 @@ export default function MoldeDetalhe({ molde }) {
                 <div className="optHeader">
                   <label>Escolha a Opção / Tamanho</label>
                   <span className="selectedVal">
-                    {activeVariation?.name || ""}
+                    {getVariationPillLabel(activeVariation) ||
+                      activeVariation?.name ||
+                      ""}
                   </span>
                 </div>
                 <div className="pills">
@@ -342,7 +345,7 @@ export default function MoldeDetalhe({ molde }) {
                       className={selectedVarIdx === idx ? "active" : ""}
                       onClick={() => setSelectedVarIdx(idx)}
                     >
-                      <span>{v.name}</span>
+                      <span>{getVariationPillLabel(v) || v.name}</span>
                       {v.badge && <span className="pillBadge">{v.badge}</span>}
                     </button>
                   ))}
@@ -399,7 +402,7 @@ export default function MoldeDetalhe({ molde }) {
                     <MoldePriceDisplay
                       molde={molde}
                       variation={activeVariation}
-                      layout="inline"
+                      layout="button"
                       compareClassName="priceCompare"
                       currentClassName="priceCurrent"
                     />

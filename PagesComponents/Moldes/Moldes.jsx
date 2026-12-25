@@ -6,6 +6,7 @@ import { useCart } from "../../context/CartContext";
 import {
   formatPriceDisplay,
   getVariationDisplayLabel,
+  getVariationPillLabel,
   parsePriceToCents,
   resolveGradeAndSizePurchase,
   resolveMoldePromoPricing,
@@ -278,7 +279,9 @@ function MoldeCardItem({ molde }) {
                   onClick={() => setSelectedVarIndex(idx)}
                   title={v.sizes || v.name}
                 >
-                  <span className="varName">{v.name}</span>
+                  <span className="varName">
+                    {getVariationPillLabel(v) || v.name}
+                  </span>
                   {v.badge && <span className="varBadge">{v.badge}</span>}
                 </button>
               ))}
@@ -322,7 +325,7 @@ function MoldeCardItem({ molde }) {
                   <MoldePriceDisplay
                     molde={molde}
                     variation={currentVar}
-                    layout="inline"
+                    layout="button"
                     compareClassName="btnPriceCompare"
                     currentClassName="btnPriceCurrent"
                   />
@@ -342,7 +345,7 @@ function MoldeCardItem({ molde }) {
                   <MoldePriceDisplay
                     molde={molde}
                     variation={currentVar}
-                    layout="inline"
+                    layout="button"
                     compareClassName="btnPriceCompare"
                     currentClassName="btnPriceCurrent"
                   />

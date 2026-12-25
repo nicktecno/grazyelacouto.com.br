@@ -526,22 +526,64 @@ export const CardBody = styled.div`
           letter-spacing: 0.12em;
         }
 
-        .moldePriceInline {
-          justify-content: center;
+        .moldePriceButtonSingle {
+          font-size: 1rem;
+          font-weight: 800;
           text-transform: none;
           letter-spacing: normal;
-          font-size: 0.95rem;
+        }
+
+        .moldePricePromoCta {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.55rem;
+          flex-wrap: wrap;
+          width: 100%;
+          margin-top: 0.35rem;
+          padding-top: 0.45rem;
+          border-top: 1px solid rgba(255, 255, 255, 0.28);
+          text-transform: none;
+          letter-spacing: normal;
+        }
+
+        .promoKicker {
+          display: block;
+          font-size: 0.58rem;
           font-weight: 800;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          opacity: 0.82;
+          margin-bottom: 0.05rem;
         }
 
-        .btnPriceCompare {
-          color: rgba(255, 255, 255, 0.72);
-          font-size: 0.82rem;
+        .promoWas {
+          text-align: center;
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: rgba(255, 255, 255, 0.78);
+          text-decoration: line-through;
+          line-height: 1.15;
         }
 
-        .btnPriceCurrent {
+        .promoNow {
+          text-align: center;
+          font-size: 1.05rem;
+          font-weight: 900;
           color: #ffffff;
-          font-size: 1rem;
+          line-height: 1.15;
+        }
+
+        .promoSep {
+          width: 1px;
+          align-self: stretch;
+          min-height: 2rem;
+          background: rgba(255, 255, 255, 0.35);
+        }
+
+        .btnPriceCompare,
+        .btnPriceCurrent {
+          /* classes mantidas por compatibilidade */
         }
       }
 

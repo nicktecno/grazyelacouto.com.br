@@ -659,10 +659,21 @@ export default function AdminMoldes() {
 
     setFormData((prev) => {
       const existingVars = prev.variations || [];
+      const tamanhoGroup = cleanGroups.find((g) => /tamanho|size|medida/i.test(g.name));
       const generated = combos.map((optMap, idx) => {
         const label = Object.entries(optMap)
           .map(([k, v]) => `${k}: ${v}`)
           .join(" · ");
+        const shortSizeLabel =
+          tamanhoGroup && cleanGroups.length === 1
+            ? String(optMap[tamanhoGroup.name] || "").trim()
+            : "";
+        const displayName = shortSizeLabel || label;
+        const sizeField =
+          optMap.Tamanho ||
+          optMap.tamanho ||
+          (tamanhoGroup ? optMap[tamanhoGroup.name] : "") ||
+          displayName;
 
         const match = existingVars.find((v) => {
           if (v.selectedOptions && Object.keys(v.selectedOptions).length > 0) {
@@ -678,16 +689,16 @@ export default function AdminMoldes() {
         if (match) {
           return {
             ...match,
-            name: label,
-            sizes: optMap.Tamanho || optMap.tamanho || label,
+            name: displayName,
+            sizes: sizeField,
             selectedOptions: optMap,
           };
         }
 
         return {
           id: `var-${Date.now()}-${idx + 1}`,
-          name: label,
-          sizes: optMap.Tamanho || optMap.tamanho || label,
+          name: displayName,
+          sizes: sizeField,
           selectedOptions: optMap,
           buyUrl: prev.buyUrl || "",
           pdfFile: "",
@@ -744,7 +755,7 @@ export default function AdminMoldes() {
 
     const sizeVars = sizeNumbers.map((num, idx) => ({
       id: `var-${num}-${ts}-${idx}`,
-      name: `Tamanho ${num}`,
+      name: num,
       sizes: num,
       selectedOptions: { Formato: "Tamanho avulso", Tamanho: num },
       buyUrl: formData.buyUrl || "",

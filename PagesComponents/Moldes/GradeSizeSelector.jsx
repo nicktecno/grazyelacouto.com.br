@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   formatPriceDisplay,
-  getSizeLabelFromVariation,
+  getVariationPillLabel,
   parsePriceToCents,
 } from "../../lib/moldeUtils";
 import * as S from "./detailStyle";
@@ -79,7 +79,7 @@ export default function GradeSizeSelector({
         >
           <span className="gsModeTitle">{catalog.gradeTitle}</span>
           <span className="gsModeSub">{catalog.gradeSubtitle}</span>
-          {gradePrice && (
+          {gradePrice && !compact && (
             <span className="gsModePrice">
               {formatPriceDisplay(gradePrice, "")}
             </span>
@@ -92,7 +92,7 @@ export default function GradeSizeSelector({
         >
           <span className="gsModeTitle">{catalog.singleTitle}</span>
           <span className="gsModeSub">Somente o tamanho selecionado</span>
-          {sampleSizePrice && (
+          {sampleSizePrice && !compact && (
             <span className="gsModePrice">
               {formatPriceDisplay(sampleSizePrice, "")}
             </span>
@@ -105,14 +105,14 @@ export default function GradeSizeSelector({
           <div className="optHeader">
             <label>Tamanho</label>
             <span className="selectedVal">
-              {getSizeLabelFromVariation(
+              {getVariationPillLabel(
                 sizeVars.find((v) => v.id === sizeVarId) || sizeVars[0]
               )}
             </span>
           </div>
           <div className="pills">
             {sizeVars.map((v) => {
-              const label = getSizeLabelFromVariation(v);
+              const label = getVariationPillLabel(v) || v.name || "";
               const active = v.id === sizeVarId;
               const priceHint = v.price
                 ? formatPriceDisplay(v.price, "")

@@ -675,19 +675,55 @@ export const ActionsStack = styled.div`
         font-weight: 700;
       }
 
-      .moldePriceInline {
-        justify-content: center;
-        font-size: 1rem;
+      .moldePriceButtonSingle {
+        font-size: 1.02rem;
         font-weight: 800;
       }
 
-      .priceCompare {
-        color: rgba(255, 255, 255, 0.75);
-        font-size: 0.88rem;
+      .moldePricePromoCta {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        flex-wrap: wrap;
+        width: 100%;
+        margin-top: 0.3rem;
+        padding-top: 0.45rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.28);
       }
 
-      .priceCurrent {
+      .promoKicker {
+        display: block;
+        font-size: 0.6rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        opacity: 0.85;
+        margin-bottom: 0.05rem;
+      }
+
+      .promoWas {
+        text-align: center;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.78);
+        text-decoration: line-through;
+        line-height: 1.15;
+      }
+
+      .promoNow {
+        text-align: center;
+        font-size: 1.08rem;
+        font-weight: 900;
         color: #fff;
+        line-height: 1.15;
+      }
+
+      .promoSep {
+        width: 1px;
+        align-self: stretch;
+        min-height: 2rem;
+        background: rgba(255, 255, 255, 0.35);
       }
     }
     cursor: pointer;
