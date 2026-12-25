@@ -4,6 +4,7 @@ const {
   resolveGradeAndSizePurchase,
   isGradeCompleteVariation,
   getVariationPillLabel,
+  formatMoldeSizeRangeLabel,
 } = require("../lib/moldeUtils.js");
 
 test("detecta grade completa + tamanhos avulsos", () => {
@@ -21,6 +22,25 @@ test("detecta grade completa + tamanhos avulsos", () => {
   assert.equal(catalog.gradeVariation.id, "g1");
   assert.equal(catalog.sizeVariations.length, 2);
   assert.equal(catalog.sizeVariations[0].id, "s38");
+  assert.match(catalog.gradeSubtitle, /38/);
+  assert.match(catalog.gradeSubtitle, /54|40/);
+});
+
+test("formatMoldeSizeRangeLabel calcula faixa a partir do preset numérico", () => {
+  const molde = {
+    sizes: "38",
+    hasVariations: true,
+    variations: [
+      { id: "g1", name: "Grade Completa", sizes: "38" },
+      { id: "s36", name: "36", sizes: "36" },
+      { id: "s54", name: "54", sizes: "54" },
+    ],
+  };
+  const catalog = resolveGradeAndSizePurchase(molde);
+  const label = formatMoldeSizeRangeLabel(molde, catalog);
+  assert.match(label, /36/);
+  assert.match(label, /54/);
+  assert.match(label, /ao/i);
 });
 
 test("isGradeCompleteVariation", () => {

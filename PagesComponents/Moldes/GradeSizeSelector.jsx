@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  formatMoldeSizeRangeLabel,
   formatPriceDisplay,
   getMoldeSizeScaleKind,
   getVariationStorefrontLabel,
@@ -63,6 +64,7 @@ export default function GradeSizeSelector({
       ? "Uma letra da grade (P, M, GG…)"
       : "Um tamanho da grade";
 
+  const rangeLabel = formatMoldeSizeRangeLabel(molde, catalog);
   const Block = compact ? S.CompactGradeSize : S.GradeSizeBlock;
   const selectId = `gs-size-${molde?.id || "molde"}`;
 
@@ -88,7 +90,7 @@ export default function GradeSizeSelector({
           onClick={() => setMode("grade")}
         >
           <span className="gsModeTitle">{catalog.gradeTitle}</span>
-          <span className="gsModeSub">{catalog.gradeSubtitle}</span>
+          <span className="gsModeSub">{rangeLabel || catalog.gradeSubtitle}</span>
           {gradePrice && !compact && (
             <span className="gsModePrice">
               {formatPriceDisplay(gradePrice, "")}
@@ -116,8 +118,9 @@ export default function GradeSizeSelector({
         <div className="gsSizesWrap">
           {compact ? (
             <div className="gsCompactSelect">
+              <p className="gsRangeHint">{rangeLabel}</p>
               <label htmlFor={selectId}>
-                {scaleKind === "letter" ? "Letra" : "Tamanho"}
+                {scaleKind === "letter" ? "Letra avulsa" : "Tamanho avulso"}
               </label>
               <select
                 id={selectId}

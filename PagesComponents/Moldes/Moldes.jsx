@@ -154,11 +154,7 @@ function MoldeCardItem({ molde }) {
       : molde.variations[selectedVarIndex]
     : null;
   const currentBuyUrl = currentVar?.buyUrl || molde.buyUrl;
-  const cardSizesCaption = getMoldeCardSizesCaption(
-    molde,
-    gradeSizeCatalog,
-    currentVar
-  );
+  const cardSizesCaption = getMoldeCardSizesCaption(molde, gradeSizeCatalog);
   const currentPrice = currentVar?.price || molde.price;
   const cardPricing = resolveMoldePromoPricing(molde, currentVar);
 

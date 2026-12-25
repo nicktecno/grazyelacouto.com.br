@@ -597,6 +597,14 @@ export const CompactGradeSize = styled.div`
     flex-direction: column;
     gap: 0.35rem;
 
+    .gsRangeHint {
+      margin: 0;
+      font-size: 0.72rem;
+      line-height: 1.35;
+      font-weight: 700;
+      color: #5c5349;
+    }
+
     label {
       font-size: 0.68rem;
       font-weight: 700;
