@@ -13,6 +13,7 @@ import {
   parsePriceToCents,
   resolveGradeAndSizePurchase,
   resolveMoldePromoPricing,
+  sortVariationsBySize,
 } from "../../lib/moldeUtils";
 import GradeSizeSelector from "./GradeSizeSelector";
 import MoldePriceDisplay from "./MoldePriceDisplay";
@@ -149,10 +150,15 @@ function MoldeCardItem({ molde }) {
 
   const gradeSizeCatalog = hasVars ? resolveGradeAndSizePurchase(molde) : null;
 
+  const sortedVariations = useMemo(() => {
+    if (!hasVars || gradeSizeCatalog) return [];
+    return sortVariationsBySize(molde.variations);
+  }, [hasVars, gradeSizeCatalog, molde.variations]);
+
   const currentVar = hasVars
     ? gradeSizeCatalog
       ? cardGradeVar || gradeSizeCatalog.gradeVariation
-      : molde.variations[selectedVarIndex]
+      : sortedVariations[selectedVarIndex] || molde.variations[0]
     : null;
   const currentBuyUrl = currentVar?.buyUrl || molde.buyUrl;
   const cardSizesCaption = getMoldeCardSizesCaption(molde, gradeSizeCatalog);
@@ -279,7 +285,7 @@ function MoldeCardItem({ molde }) {
               )}
             </div>
             <div className="varOptions">
-              {molde.variations.slice(0, 6).map((v, idx) => (
+              {sortedVariations.slice(0, 6).map((v, idx) => (
                 <button
                   key={v.id || idx}
                   type="button"
@@ -293,7 +299,7 @@ function MoldeCardItem({ molde }) {
                   {v.badge && <span className="varBadge">{v.badge}</span>}
                 </button>
               ))}
-              {molde.variations.length > 6 && (
+              {sortedVariations.length > 6 && (
                 <Link
                   href={detailHref}
                   prefetch={false}
@@ -306,7 +312,7 @@ function MoldeCardItem({ molde }) {
                     alignSelf: "center",
                   }}
                 >
-                  +{molde.variations.length - 6} opções →
+                  +{sortedVariations.length - 6} opções →
                 </Link>
               )}
             </div>

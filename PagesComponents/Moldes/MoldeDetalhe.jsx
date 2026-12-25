@@ -12,6 +12,7 @@ import {
   formatMoldeSizeRangeLabel,
   getGradeStorefrontLabel,
   resolveGradeAndSizePurchase,
+  sortVariationsBySize,
 } from "../../lib/moldeUtils";
 import GradeSizeSelector from "./GradeSizeSelector";
 import MoldePriceDisplay from "./MoldePriceDisplay";
@@ -91,6 +92,11 @@ export default function MoldeDetalhe({ molde }) {
   );
   const rangeBandProduct = hasVariations && moldeUsesRangeBandVariations(molde);
 
+  const sortedSimpleVariations = useMemo(() => {
+    if (!hasVariations) return [];
+    return sortVariationsBySize(molde.variations);
+  }, [hasVariations, molde.variations]);
+
   const [gradeSizeVariation, setGradeSizeVariation] = useState(null);
 
   const activeVariation = useMemo(() => {
@@ -105,7 +111,12 @@ export default function MoldeDetalhe({ molde }) {
     if (optionGroups.length > 0) {
       return matchVariationByOptions(molde, selectedOptions);
     }
-    return molde.variations[selectedVarIdx] || molde.variations[0] || null;
+    return (
+      sortedSimpleVariations[selectedVarIdx] ||
+      sortedSimpleVariations[0] ||
+      molde.variations[0] ||
+      null
+    );
   }, [
     hasVariations,
     gradeSizeCatalog,
@@ -114,6 +125,7 @@ export default function MoldeDetalhe({ molde }) {
     molde,
     selectedOptions,
     selectedVarIdx,
+    sortedSimpleVariations,
   ]);
 
   const isStripe =
@@ -360,7 +372,7 @@ export default function MoldeDetalhe({ molde }) {
                   </span>
                 </div>
                 <div className="pills">
-                  {molde.variations.map((v, idx) => (
+                  {sortedSimpleVariations.map((v, idx) => (
                     <button
                       key={v.id || idx}
                       type="button"

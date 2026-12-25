@@ -174,6 +174,31 @@ test("getVariationPillLabel ignora preço e prioriza letra/numeração", () => {
   assert.equal(getVariationPillLabel({ name: "Tamanho 42", sizes: "42" }), "42");
 });
 
+test("catálogo ordena faixas numéricas (38 antes de 50)", () => {
+  const molde = {
+    hasVariations: true,
+    sizes: "Tamanhos 38 ao 54",
+    variations: [
+      {
+        id: "g1",
+        name: "Grade Completa",
+        sizes: "Tamanhos 38 ao 54",
+        price: "159.90",
+      },
+      { id: "v50", name: "Tamanho 50 a 54", sizes: "50-54", price: "24.90" },
+      { id: "v38", name: "Tamanho 38 a 40", sizes: "38-40", price: "24.90" },
+      { id: "v42", name: "Tamanho 42 a 44", sizes: "42-44", price: "24.90" },
+      { id: "v46", name: "Tamanho 46 a 48", sizes: "46-48", price: "24.90" },
+    ],
+  };
+  const catalog = resolveGradeAndSizePurchase(molde);
+  assert.ok(catalog);
+  assert.deepEqual(
+    catalog.sizeVariations.map((v) => v.id),
+    ["v38", "v42", "v46", "v50"]
+  );
+});
+
 test("normalizeSizeRangeCopy com hífen no campo Tamanho", () => {
   assert.equal(
     normalizeSizeRangeCopy("Tamanho 38-40"),
