@@ -9,6 +9,7 @@ import {
   matchVariationByOptions,
   parsePriceToCents,
   formatMoldeSizeRangeLabel,
+  getGradeStorefrontLabel,
   resolveGradeAndSizePurchase,
 } from "../../lib/moldeUtils";
 import GradeSizeSelector from "./GradeSizeSelector";
@@ -269,7 +270,7 @@ export default function MoldeDetalhe({ molde }) {
                 <div>
                   <span className="label">Grade</span>
                   <span className="value">
-                    {formatMoldeSizeRangeLabel(molde, gradeSizeCatalog) ||
+                    {getGradeStorefrontLabel(molde, gradeSizeCatalog) ||
                       molde.sizes}
                   </span>
                 </div>
@@ -304,7 +305,7 @@ export default function MoldeDetalhe({ molde }) {
                     color: "#3a322a",
                   }}
                 >
-                  {formatMoldeSizeRangeLabel(molde)}
+                  {getGradeStorefrontLabel(molde, gradeSizeCatalog)}
                 </p>
                 {optionGroups.map((group) => (
                   <S.OptionBlock key={group.id || group.name}>

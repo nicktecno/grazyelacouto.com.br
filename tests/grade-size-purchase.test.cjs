@@ -5,6 +5,8 @@ const {
   isGradeCompleteVariation,
   getVariationPillLabel,
   formatMoldeSizeRangeLabel,
+  normalizeSizeRangeCopy,
+  getGradeStorefrontLabel,
 } = require("../lib/moldeUtils.js");
 
 test("detecta grade completa + tamanhos avulsos", () => {
@@ -24,6 +26,25 @@ test("detecta grade completa + tamanhos avulsos", () => {
   assert.equal(catalog.sizeVariations[0].id, "s38");
   assert.match(catalog.gradeSubtitle, /38/);
   assert.match(catalog.gradeSubtitle, /54|40/);
+});
+
+test("normalizeSizeRangeCopy formata como no painel", () => {
+  assert.equal(normalizeSizeRangeCopy("38 a 54"), "Tamanhos 38 ao 54");
+  assert.equal(
+    normalizeSizeRangeCopy("Tamanhos 38 a 54"),
+    "Tamanhos 38 ao 54"
+  );
+  assert.equal(
+    getGradeStorefrontLabel({
+      sizes: "Tamanhos 38 ao 54",
+      variations: [
+        { name: "Grade Completa", sizes: "Tamanhos 38 ao 54" },
+        { name: "38", sizes: "38" },
+      ],
+      hasVariations: true,
+    }),
+    "Tamanhos 38 ao 54"
+  );
 });
 
 test("grade manual (Grade Completa + tamanhos 38 ao 54) ativa layout de escala", () => {
