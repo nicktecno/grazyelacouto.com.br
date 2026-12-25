@@ -4,6 +4,7 @@ const {
   resolveGradeAndSizePurchase,
   isGradeCompleteVariation,
   getVariationPillLabel,
+  getVariationStorefrontLabel,
   formatMoldeSizeRangeLabel,
   normalizeSizeRangeCopy,
   getGradeStorefrontLabel,
@@ -94,6 +95,42 @@ test("formatMoldeSizeRangeLabel calcula faixa a partir do preset numérico", () 
 test("isGradeCompleteVariation", () => {
   assert.ok(isGradeCompleteVariation({ name: "Grade Completa (PP ao GG)" }));
   assert.ok(!isGradeCompleteVariation({ name: "Tamanho 42" }));
+});
+
+test("grade completa + faixas misturadas ativa seletor em duas etapas", () => {
+  const molde = {
+    hasVariations: true,
+    sizes: "PP ao GG",
+    variations: [
+      {
+        id: "g1",
+        name: "Grade Completa",
+        sizes: "Tamanhos 38 ao 54",
+        price: "159.90",
+      },
+      {
+        id: "v1",
+        name: "Tamanho pp a p",
+        sizes: "Tamanho 38-40",
+        price: "24.90",
+      },
+      {
+        id: "v2",
+        name: "Tamanho M",
+        sizes: "M",
+        price: "24.90",
+      },
+    ],
+  };
+  assert.ok(!moldeUsesRangeBandVariations(molde));
+  const catalog = resolveGradeAndSizePurchase(molde);
+  assert.ok(catalog);
+  assert.equal(catalog.gradeVariation.id, "g1");
+  assert.equal(catalog.sizeVariations.length, 2);
+  assert.equal(
+    getVariationStorefrontLabel(molde.variations[0], molde),
+    "Grade Completa"
+  );
 });
 
 test("produto por faixas (corset) não ativa grade+avulso", () => {

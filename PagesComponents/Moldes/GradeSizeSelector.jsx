@@ -78,7 +78,7 @@ export default function GradeSizeSelector({
         {!compact && (
           <p className="gsHint">
             <strong>Grade completa</strong> (todos os tamanhos) ou{" "}
-            <strong>um tamanho</strong> da numeração.
+            <strong>uma faixa / tamanho</strong> avulso.
           </p>
         )}
       </header>
@@ -104,7 +104,9 @@ export default function GradeSizeSelector({
         >
           <span className="gsModeTitle">{catalog.singleTitle}</span>
           <span className="gsModeSub">
-            {compact ? singleModeSub : "Somente o tamanho selecionado"}
+            {compact
+              ? singleModeSub
+              : "Somente a opção selecionada abaixo"}
           </span>
           {sampleSizePrice && !compact && (
             <span className="gsModePrice">
