@@ -13,6 +13,7 @@ import {
   parsePriceToCents,
   resolveGradeAndSizePurchase,
   resolveMoldePromoPricing,
+  isStripeCheckoutMolde,
   sortVariationsBySize,
 } from "../../lib/moldeUtils";
 import GradeSizeSelector from "./GradeSizeSelector";
@@ -166,7 +167,7 @@ function MoldeCardItem({ molde }) {
   const currentPrice = currentVar?.price || molde.price;
   const cardPricing = resolveMoldePromoPricing(molde, currentVar);
 
-  const isStripe = (currentVar?.checkoutType || molde.checkoutType) === "stripe";
+  const isStripe = isStripeCheckoutMolde(molde, currentVar);
   const detailHref = `/moldes/${molde.id}`;
 
   const handleAddToCart = (e) => {

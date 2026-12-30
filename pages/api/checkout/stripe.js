@@ -10,6 +10,7 @@ import {
 import {
   getEffectiveFiles,
   getVariationDisplayLabel,
+  isStripeCheckoutMolde,
   parsePriceToCents,
 } from "../../../lib/moldeUtils";
 
@@ -49,14 +50,27 @@ export default async function handler(req, res) {
         variation = molde.variations.find((v) => v.id === reqItem.variationId);
       }
 
+      if (!isStripeCheckoutMolde(molde, variation)) {
+        return res.status(400).json({
+          error:
+            "Este molde é vendido pela Hotmart. Use o botão Comprar na Hotmart na página do produto.",
+        });
+      }
+
+      const files = getEffectiveFiles(molde, variation);
+      if (files.length === 0) {
+        return res.status(400).json({
+          error:
+            "Este molde ainda não tem arquivo digital na loja. Peça ajuda pelo suporte ou aguarde a liberação.",
+        });
+      }
+
       const rawPrice = variation?.price || molde.price;
       const unitAmount = parsePriceToCents(rawPrice, 3700);
       const variationLabel = getVariationDisplayLabel(variation);
       const productName = variationLabel
         ? `${molde.title} — ${variationLabel}`
         : molde.title;
-
-      const files = getEffectiveFiles(molde, variation);
 
       const sessionImages = [];
       if (molde.image && typeof molde.image === "string") {

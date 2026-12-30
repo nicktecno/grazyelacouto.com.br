@@ -12,6 +12,7 @@ import {
   formatMoldeSizeRangeLabel,
   getGradeStorefrontLabel,
   resolveGradeAndSizePurchase,
+  isStripeCheckoutMolde,
   sortVariationsBySize,
 } from "../../lib/moldeUtils";
 import GradeSizeSelector from "./GradeSizeSelector";
@@ -128,9 +129,7 @@ export default function MoldeDetalhe({ molde }) {
     sortedSimpleVariations,
   ]);
 
-  const isStripe =
-    (activeVariation?.checkoutType || molde.checkoutType || "stripe") ===
-    "stripe";
+  const isStripe = isStripeCheckoutMolde(molde, activeVariation);
 
   const currentPriceRaw = activeVariation?.price || molde.price || "37.00";
   const currentPriceCents = parsePriceToCents(currentPriceRaw, 3700);

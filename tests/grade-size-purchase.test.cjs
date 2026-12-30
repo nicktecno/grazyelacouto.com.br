@@ -13,6 +13,8 @@ const {
   getVariationRangeBandLabel,
   getMoldeCardSizesCaption,
   resolveMoldePromoPricing,
+  resolveMoldeCheckoutType,
+  isStripeCheckoutMolde,
 } = require("../lib/moldeUtils.js");
 
 test("detecta grade completa + tamanhos avulsos", () => {
@@ -237,6 +239,19 @@ test("preço promocional é por variação (não mistura grade com avulso)", () 
     promoEnabled: false,
   });
   assert.ok(!unitPlain.showPromo);
+});
+
+test("blusa simples hotmart sem PDF não vende na Stripe", () => {
+  const molde = {
+    id: "blusa-simples",
+    checkoutType: "stripe",
+    buyUrl:
+      "https://hotmart.com/pt-br/marketplace/produtos/blusa-simples/V108121681W",
+    price: "37.00",
+    files: [],
+  };
+  assert.equal(resolveMoldeCheckoutType(molde), "hotmart");
+  assert.ok(!isStripeCheckoutMolde(molde));
 });
 
 test("normalizeSizeRangeCopy com hífen no campo Tamanho", () => {
