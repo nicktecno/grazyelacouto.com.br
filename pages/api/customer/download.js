@@ -5,7 +5,7 @@ import {
   logCustomerDownload,
 } from "../../../lib/db";
 import { getMoldes } from "../../../lib/moldesStorage";
-import { getEffectiveFiles } from "../../../lib/moldeUtils";
+import { resolveOrderItemFiles } from "../../../lib/orderItemFiles";
 import { extractR2KeyFromUrl, getSignedR2DownloadUrl } from "../../../lib/r2";
 
 export default async function handler(req, res) {
@@ -52,18 +52,11 @@ export default async function handler(req, res) {
       });
     }
 
-    let files = Array.isArray(item.files) ? item.files : [];
-
-    // Fallback: se o pedido antigo não tinha files snapshot, busca do catálogo atual
-    if (files.length === 0 && item.molde_id) {
+    let files = [];
+    if (item.molde_id) {
       const moldes = await getMoldes();
       const molde = moldes.find((m) => m.id === item.molde_id);
-      if (molde) {
-        const variation = item.variation_id
-          ? (molde.variations || []).find((v) => v.id === item.variation_id)
-          : null;
-        files = getEffectiveFiles(molde, variation);
-      }
+      files = resolveOrderItemFiles(item, molde);
     }
 
     const idx = Math.max(0, parseInt(String(fileIndex), 10) || 0);

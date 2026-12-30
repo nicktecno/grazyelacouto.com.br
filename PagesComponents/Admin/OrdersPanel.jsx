@@ -561,6 +561,15 @@ export default function OrdersPanel({ moldes = [], onToast }) {
                       <span style={{ color: "#7a7065", fontSize: "0.78rem" }}>
                         ({it.download_count || 0} download
                         {it.download_count === 1 ? "" : "s"})
+                        {!(
+                          Array.isArray(it.files) &&
+                          it.files.some((f) => f?.key || f?.url)
+                        ) ? (
+                          <span style={{ color: "#b91c1c", fontWeight: 700 }}>
+                            {" "}
+                            · pedido sem PDF/ZIP (cadastre o arquivo no molde)
+                          </span>
+                        ) : null}
                       </span>
                     </div>
                   ))}

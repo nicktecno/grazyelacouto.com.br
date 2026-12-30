@@ -1,5 +1,7 @@
 import { getAuthenticatedCustomer } from "../../../lib/customerAuth";
 import { getCustomerLibrary, isDatabaseConfigured } from "../../../lib/db";
+import { getMoldes } from "../../../lib/moldesStorage";
+import { resolveOrderItemFiles } from "../../../lib/orderItemFiles";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -24,8 +26,12 @@ export default async function handler(req, res) {
       customer.email
     );
 
+    const moldes = await getMoldes();
+    const moldesById = new Map(moldes.map((m) => [m.id, m]));
+
     const safeItems = items.map((it) => {
-      const files = Array.isArray(it.files) ? it.files : [];
+      const molde = moldesById.get(it.molde_id) || null;
+      const files = resolveOrderItemFiles(it, molde);
       return {
         id: it.id,
         orderId: it.order_id,
