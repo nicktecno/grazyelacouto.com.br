@@ -530,7 +530,7 @@ export default function MinhaConta() {
                         ))
                       ) : (
                         <p style={{ margin: 0, fontSize: "0.84rem", color: "#7a7065" }}>
-                          Arquivo em preparação. Fale conosco pelo WhatsApp se precisar de ajuda.
+                          Arquivo em preparação. Entre no grupo de suporte no Telegram (link no e-mail da compra) se precisar de ajuda.
                         </p>
                       )}
                     </div>

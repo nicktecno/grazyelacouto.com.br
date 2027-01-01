@@ -5,12 +5,9 @@ import Link from "next/link";
 import styled, { keyframes } from "styled-components";
 import { useCart } from "../../context/CartContext";
 import {
-  getPostPurchaseWhatsAppLinkLabel,
-  getPostPurchaseWhatsAppUrl,
+  getMoldeSupportLinkLabel,
+  getMoldeSupportTelegramUrl,
 } from "../../lib/supportContact";
-
-const WHATSAPP_POS_COMPRA_MSG =
-  "Olá, acabei de comprar um molde no site da Grazyela!";
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(16px); }
@@ -379,11 +376,11 @@ export default function MoldesSucessoPage() {
                 <Link href="/minha-conta" prefetch={false}>Ir para Minha Conta</Link>
                 <Link href="/moldes" prefetch={false}>Voltar para a Loja de Moldes</Link>
                 <a
-                  href={getPostPurchaseWhatsAppUrl(WHATSAPP_POS_COMPRA_MSG)}
+                  href={getMoldeSupportTelegramUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {getPostPurchaseWhatsAppLinkLabel()}
+                  {getMoldeSupportLinkLabel()}
                 </a>
               </div>
             </>

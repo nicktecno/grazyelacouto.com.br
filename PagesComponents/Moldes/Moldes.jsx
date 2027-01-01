@@ -130,7 +130,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Não encontrei o e-mail ou preciso de ajuda, o que faço?",
-    a: "Confira primeiro sua caixa de spam ou aba de promoções. Caso precise de reenvio do PDF ou tenha qualquer dúvida sobre a compra ou montagem, basta responder ao e-mail de confirmação ou falar diretamente com a nossa equipe pelo WhatsApp. Sua compra também conta com garantia de 7 dias.",
+    a: "Confira primeiro sua caixa de spam ou aba de promoções. Caso precise de reenvio do PDF ou tenha qualquer dúvida sobre a compra ou montagem, responda ao e-mail de confirmação ou entre no grupo de suporte no Telegram (link no e-mail e na página de sucesso). Sua compra também conta com garantia de 7 dias.",
   },
 ];
 
